@@ -26,6 +26,8 @@ const must = ({ data, error }) => { if (error) throw error; return data; };
 
 const S = { session: null, profile: null, lessons: [], attempts: [], recovery: false, booted: false, level: 'all' };
 const isT = () => S.profile?.role === 'teacher';
+const CODES = CFG.classCodes === true;
+if (!CODES) { $('#upCodeWrap').hidden = true; $('#codeOk').hidden = true; $('#gbClassWrap').hidden = true; }
 
 /* ---------- toast & messages ---------- */
 let toastTimer;
@@ -35,7 +37,10 @@ const friendly = e => {
   const m = (e && (e.message || e.error_description)) || String(e);
   if (/Invalid login credentials/i.test(m)) return 'That email and password don\'t match. Try again or reset your password.';
   if (/Email not confirmed/i.test(m)) return 'Confirm your email first: open the link we sent you, then sign in.';
-  if (/Database error saving new user|Invalid class code/i.test(m)) return 'That class code isn\'t valid. Check it with your teacher.';
+  if (/Invalid class code/i.test(m) || (CODES && /Database error saving new user/i.test(m))) return 'That class code isn\'t valid. Check it with your teacher.';
+  if (/Database error saving new user/i.test(m)) return 'The account could not be created. Try again in a minute.';
+  if (/not authorized/i.test(m)) return 'The site can\'t send confirmation emails yet. The teacher needs to finish the email setup in Supabase.';
+  if (/email rate limit/i.test(m)) return 'Too many sign-up emails were sent in the last hour. Try again later.';
   if (/already registered|already been registered/i.test(m)) return 'An account with this email already exists. Sign in instead.';
   if (/Password should be at least/i.test(m)) return 'Your password needs at least 8 characters.';
   if (/rate limit/i.test(m)) return 'Too many attempts. Wait a minute and try again.';
@@ -55,7 +60,7 @@ function renderNav() {
   const p = S.profile;
   if (!p) { $('#nav').innerHTML = ''; $('#who').hidden = true; return; }
   const items = p.role === 'teacher'
-    ? [['t-progress', 'Progress'], ['t-lessons', 'Lessons'], ['t-classes', 'Classes'], ['t-guide', 'Teacher guide'], ['drills', 'Sound drills']]
+    ? [['t-progress', 'Progress'], ['t-lessons', 'Lessons'], ...(CODES ? [['t-classes', 'Classes']] : []), ['t-guide', 'Teacher guide'], ['drills', 'Sound drills']]
     : [['home', 'My lessons'], ['drills', 'Sound drills']];
   $('#nav').innerHTML = items.map(([h, l]) => `<a href="#${h}">${l}</a>`).join('');
   $('#whoName').textContent = p.full_name || p.email || '';
@@ -75,7 +80,7 @@ async function route() {
       if (h === 't-lessons') return await showTLessons();
       if (h === 't-new') return await openEditor(null);
       if (h.startsWith('t-edit-')) return await openEditor(h.slice(7));
-      if (h === 't-classes') return await showClasses();
+      if (h === 't-classes' && CODES) return await showClasses();
       if (h === 't-guide') return showView('t-guide');
       return await showProgress();
     }
@@ -164,13 +169,13 @@ $('#upCode').addEventListener('input', e => {
 
 authForms.up.addEventListener('submit', async e => {
   e.preventDefault();
-  const full_name = $('#upName').value.trim(), email = $('#upEmail').value.trim(), password = $('#upPass').value, class_code = $('#upCode').value.trim().toUpperCase();
-  if (!full_name || !email || !class_code) return msg($('#authMsg'), 'Fill in every field.', 'bad');
+  const full_name = $('#upName').value.trim(), email = $('#upEmail').value.trim(), password = $('#upPass').value, class_code = CODES ? $('#upCode').value.trim().toUpperCase() : '';
+  if (!full_name || !email || (CODES && !class_code)) return msg($('#authMsg'), 'Fill in every field.', 'bad');
   if (password.length < 8) return msg($('#authMsg'), 'Your password needs at least 8 characters.', 'bad');
   busy(e.target, true);
   const { data, error } = await sb.auth.signUp({
     email, password,
-    options: { data: { app: 'listening-lab', full_name, class_code }, emailRedirectTo: siteUrl() }
+    options: { data: CODES ? { app: 'listening-lab', full_name, class_code } : { app: 'listening-lab', full_name }, emailRedirectTo: siteUrl() }
   });
   busy(e.target, false);
   if (error) return msg($('#authMsg'), friendly(error), 'bad');
@@ -227,7 +232,7 @@ async function showHome() {
   const p = S.profile;
   const first = (p.full_name || '').split(' ')[0];
   $('#helloName').textContent = first ? `Hello, ${first}` : 'Hello';
-  $('#helloClass').textContent = p.classes?.name ? `Class: ${p.classes.name}` : '';
+  $('#helloClass').textContent = CODES && p.classes?.name ? `Class: ${p.classes.name}` : '';
   const lessons = S.lessons.filter(l => l.published);
   const best = bestBy(S.attempts, a => a.lesson_id);
   const passed = lessons.filter(l => best.get(l.id)?.passed).length;
@@ -447,7 +452,7 @@ async function showProgress() {
   renderGradebook();
 }
 function gradeData() {
-  const cls = $('#gbClass').value;
+  const cls = CODES ? $('#gbClass').value : 'all';
   const students = G.students.filter(s => cls === 'all' || s.class_id === cls);
   const ids = new Set(students.map(s => s.id));
   const atts = G.attempts.filter(a => ids.has(a.user_id));
@@ -469,12 +474,12 @@ function renderGradebook() {
     [students.length && L2.length ? pct(passes, students.length * L2.length) + '%' : '–', 'of lessons passed']
   ];
   $('#kpis').innerHTML = kpis.map(([v, l]) => `<div class="kpi"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
-  if (!students.length) { $('#gbWrap').innerHTML = '<div class="empty">No students here yet. Share a class code from the Classes page.</div>'; return; }
-  const head = `<tr><th>Student</th><th>Class</th>${L2.map(l => `<th title="${esc(l.title)}">${esc(l.title)}<small>${esc(l.level)}</small></th>`).join('')}<th class="num">Passed</th><th class="num">Attempts</th><th>Last active</th></tr>`;
+  if (!students.length) { $('#gbWrap').innerHTML = `<div class="empty">${CODES ? 'No students here yet. Share a class code from the Classes page.' : 'No students yet. Share the site address with your class: they create their own accounts.'}</div>`; return; }
+  const head = `<tr><th>Student</th>${CODES ? '<th>Class</th>' : ''}${L2.map(l => `<th title="${esc(l.title)}">${esc(l.title)}<small>${esc(l.level)}</small></th>`).join('')}<th class="num">Passed</th><th class="num">Attempts</th><th>Last active</th></tr>`;
   const rows = students.map(s => {
     const cells = L2.map(l => { const b = best.get(s.id + '|' + l.id); return `<td class="gc ${b ? (b.passed ? 'pass' : 'try') : ''}">${b ? `${b.score}/${b.total}` : '–'}</td>`; }).join('');
     const p = L2.filter(l => best.get(s.id + '|' + l.id)?.passed).length;
-    return `<tr><td><strong>${esc(s.full_name || '(no name)')}</strong><small>${esc(s.email)}</small></td><td>${esc(className.get(s.class_id) || '–')}</td>${cells}<td class="num">${p} / ${L2.length}</td><td class="num">${count.get(s.id) || 0}</td><td style="white-space:nowrap">${esc(last.has(s.id) ? fmtDate(last.get(s.id)) : '–')}</td></tr>`;
+    return `<tr><td><strong>${esc(s.full_name || '(no name)')}</strong><small>${esc(s.email)}</small></td>${CODES ? `<td>${esc(className.get(s.class_id) || '–')}</td>` : ''}${cells}<td class="num">${p} / ${L2.length}</td><td class="num">${count.get(s.id) || 0}</td><td style="white-space:nowrap">${esc(last.has(s.id) ? fmtDate(last.get(s.id)) : '–')}</td></tr>`;
   }).join('');
   $('#gbWrap').innerHTML = `<table class="gb"><thead>${head}</thead><tbody>${rows}</tbody></table>`;
 }
@@ -482,8 +487,8 @@ $('#gbClass').addEventListener('change', renderGradebook);
 $('#gbCsv').addEventListener('click', () => {
   const { students, best, last, count, className } = gradeData();
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [['Student', 'Email', 'Class', ...G.lessons.map(l => l.title), 'Lessons passed', 'Attempts', 'Last active'].map(q).join(',')];
-  students.forEach(s => lines.push([s.full_name, s.email, className.get(s.class_id) || '',
+  const lines = [['Student', 'Email', ...(CODES ? ['Class'] : []), ...G.lessons.map(l => l.title), 'Lessons passed', 'Attempts', 'Last active'].map(q).join(',')];
+  students.forEach(s => lines.push([s.full_name, s.email, ...(CODES ? [className.get(s.class_id) || ''] : []),
     ...G.lessons.map(l => { const b = best.get(s.id + '|' + l.id); return b ? `${b.score}/${b.total}${b.passed ? ' (passed)' : ''}` : ''; }),
     G.lessons.filter(l => best.get(s.id + '|' + l.id)?.passed).length, count.get(s.id) || 0, last.get(s.id) || ''].map(q).join(',')));
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });

@@ -62,11 +62,11 @@
       </form>
 
       <form id="fUp" novalidate hidden>
-        <h2>Join your class</h2>
+        <h2>Create your account</h2>
         <label class="fld">Full name<input class="in" type="text" id="upName" autocomplete="name" maxlength="80" required></label>
         <label class="fld">Email<input class="in" type="email" id="upEmail" autocomplete="email" required></label>
         <label class="fld">Password <small>At least 8 characters</small><input class="in" type="password" id="upPass" autocomplete="new-password" minlength="8" required></label>
-        <label class="fld">Class code <small>Your teacher gives you this</small><input class="in" type="text" id="upCode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required></label>
+        <label class="fld" id="upCodeWrap">Class code <small>Your teacher gives you this</small><input class="in" type="text" id="upCode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required></label>
         <p class="codeok" id="codeOk" aria-live="polite"></p>
         <button class="btn solid" type="submit" style="width:100%">Create account</button>
       </form>
@@ -238,7 +238,7 @@
     <div class="page-head">
       <div><h2>Class progress</h2><p class="muted" style="margin:6px 0 0">Best score per student and lesson. Only published lessons are shown.</p></div>
       <div class="toolbar" style="margin:0">
-        <label class="fld">Class<select class="in" id="gbClass"></select></label>
+        <label class="fld" id="gbClassWrap">Class<select class="in" id="gbClass"></select></label>
         <button class="btn" type="button" id="gbCsv">Download CSV</button>
       </div>
     </div>

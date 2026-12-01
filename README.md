@@ -1,6 +1,6 @@
 # The Listening Lab
 
-A membership-based listening practice site for preparation class students. Students join their class with a code, work through listening lessons, and track their progress. Teachers add lessons, follow every student's scores, and manage classes, all from the browser.
+A membership-based listening practice site for preparation class students. Students create an account, work through listening lessons, and track their progress. Teachers add lessons and follow every student's scores, all from the browser.
 
 The site runs on **GitHub Pages** (free hosting) and **Supabase** (accounts, database and audio storage).
 
@@ -12,16 +12,15 @@ The site runs on **GitHub Pages** (free hosting) and **Supabase** (accounts, dat
 
 ## What students get
 
-- Sign-up with a class code from their teacher
+- Their own account (name, email and password)
 - A dashboard with lessons passed, average best score and recent attempts
 - Lessons filtered by level (A1–C2), each marked *Not started*, *Best 2 / 3* or *Passed*
 - **Sound drills**: The Ear Witness (redacted transcript) and The Decoder (reduced forms such as *gonna* and *shoulda*)
 
 ## What teachers get
 
-- **Progress**: a gradebook of every student against every published lesson, filterable by class and downloadable as CSV
+- **Progress**: a gradebook of every student against every published lesson, downloadable as CSV
 - **Lessons**: create and edit lessons in the browser by uploading an MP3, writing questions, choosing the correct answers and a pass mark, adding the transcript, and timing each language note with "Use current time". Lessons stay as drafts until you publish them.
-- **Classes**: create classes, copy their join codes, or issue a new code
 - **Teacher guide**: the research behind the lessons: how listening works, classroom methods, a material finder, six full articles and an APA reference list
 
 ## Setting it up
@@ -37,7 +36,7 @@ The database, security rules and audio storage are already set up in the Supabas
 **b. Make sure students can receive emails.** Supabase's built-in email sender only delivers to members of your Supabase team, and only a few emails an hour, so students won't receive confirmation or password-reset emails. Choose one:
 
 - **Recommended:** connect an email service under **Authentication → Emails → SMTP Settings**. [Resend](https://resend.com/docs/send-with-supabase-smtp) and [Brevo](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP) both have free plans. Then raise the email limit under **Authentication → Rate Limits**.
-- **Quicker:** turn off **Confirm email** under **Authentication → Sign In / Providers → Email**. Students can sign in straight after signing up, and the class code still keeps outsiders out. Password-reset emails still need an email service, though, so you would reset forgotten passwords from the **Authentication → Users** page.
+- **Quicker:** turn off **Confirm email** under **Authentication → Sign In / Providers → Email**. Everyone can sign in straight after signing up. Password-reset emails still need an email service, though, so you would reset forgotten passwords from the **Authentication → Users** page.
 
 ### 2. Publish on GitHub Pages
 
@@ -48,15 +47,15 @@ The database, security rules and audio storage are already set up in the Supabas
 
 ### 3. Create your teacher account
 
-Open the site, choose **Create account**, and enter your **teacher code** in the class code field. Your account becomes a teacher account. Keep the code private: anyone who has it can create a teacher account.
+Open the site and choose **Create account**. **The first account created becomes the teacher account**, so do this before you share the address with students. Every account after that is a student account.
 
 ### 4. Finish the first lesson
 
 The Sheldon lesson is already in the database as a draft, with its questions, transcript and notes. In **Lessons**, open it, upload the MP3, check the note timings, tick **Published** and save.
 
-### 5. Add your classes
+### 5. Share the site
 
-A class called *Prep A* already exists. In **Classes**, rename or delete it, create your own, and give each class its join code.
+Give your students the site address. They create their own accounts and appear in your Progress table.
 
 ## How the data is protected
 
@@ -75,7 +74,7 @@ A class called *Prep A* already exists. In **Classes**, rename or delete it, cre
 - **Colours and fonts**: the variables at the top of `css/style.css` (`--blue`, `--coral`, `--hl` and others). Light and dark themes both come from the same variables.
 - **Material finder suggestions**: the `recFor()` function in `js/app.js`.
 - **References**: the `REFS` list near the end of `js/app.js`.
-- **Changing the teacher code**: in the Supabase SQL editor, run `update public.app_settings set value = 'NEW-CODE' where key = 'teacher_code';`
+- **Class codes (switched off for now)**: the site can also split students into classes, each with its own join code. Set `classCodes: true` in `js/config.js` to require a code at sign-up and bring back the Classes page and the class filter.
 
 ## Main sources
 

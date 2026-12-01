@@ -157,7 +157,9 @@ create policy "own or teacher reads attempts" on public.attempts
   using (user_id = (select auth.uid()) or (select public.is_teacher()));
 -- No insert policy: attempts are written only by submit_attempt().
 
--- New accounts from this site must carry a valid class code (or the teacher code).
+-- New accounts from this site. Sign-up is open: the first account becomes the teacher,
+-- later ones are students. A class code, if sent, places the student in that class
+-- (used when classCodes is switched on in js/config.js).
 -- Accounts created by other apps in the same project are left alone.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -170,9 +172,10 @@ begin
     return new;
   end if;
   v_code := upper(trim(coalesce(new.raw_user_meta_data ->> 'class_code', '')));
-  if v_code = (select value from public.app_settings where key = 'teacher_code') then
+  if not exists (select 1 from public.profiles where role = 'teacher')
+     or (v_code <> '' and v_code = (select value from public.app_settings where key = 'teacher_code')) then
     v_role := 'teacher';
-  else
+  elsif v_code <> '' then
     select id into v_class from public.classes where code = v_code;
     if v_class is null then
       raise exception 'Invalid class code';
