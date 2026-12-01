@@ -14,9 +14,10 @@
 <header class="top">
   <div class="wrap">
     <div class="left">
-      <a class="brand" href="#">The Listening Lab</a>
+      <a class="brand" href="#home">The Listening Lab</a>
       <nav class="nav" id="nav" aria-label="Main"></nav>
     </div>
+    <a class="btn ghost" id="teacherLink" href="#teachers" style="text-decoration:none;display:inline-flex;align-items:center;flex:none" hidden>Teacher sign in</a>
     <div class="who" id="who" hidden>
       <span id="whoName"></span>
       <button class="btn ghost" id="signOut" type="button">Sign out</button>
@@ -33,8 +34,8 @@
 <section data-view="auth" class="band auth" hidden>
   <div class="auth-in">
     <div>
-      <h1>The Listening Lab</h1>
-      <p class="lede">Listening practice for preparation classes. Hear real speech, check what you understood, then study the language line by line.</p>
+      <h1>For teachers</h1>
+      <p class="lede">Sign in to add your own listening lessons. Your name appears on every lesson you publish, and other teachers can view your work but never change it. Students don't need an account.</p>
       <div class="wave" aria-label="Diagram: the sentence What do you want to do, written word by word, and below it the three sound chunks a listener actually hears">
       <div class="wlabel"><span>What the dictionary gives</span><span>Six separate words</span></div>
       <div class="wrow"><span>What</span><span>do</span><span>you</span><span>want</span><span>to</span><span>do?</span></div>
@@ -62,12 +63,10 @@
       </form>
 
       <form id="fUp" novalidate hidden>
-        <h2>Create your account</h2>
+        <h2>Create a teacher account</h2>
         <label class="fld">Full name<input class="in" type="text" id="upName" autocomplete="name" maxlength="80" required></label>
         <label class="fld">Email<input class="in" type="email" id="upEmail" autocomplete="email" required></label>
         <label class="fld">Password <small>At least 8 characters</small><input class="in" type="password" id="upPass" autocomplete="new-password" minlength="8" required></label>
-        <label class="fld" id="upCodeWrap">Class code <small>Your teacher gives you this</small><input class="in" type="text" id="upCode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required></label>
-        <p class="codeok" id="codeOk" aria-live="polite"></p>
         <button class="btn solid" type="submit" style="width:100%">Create account</button>
       </form>
 
@@ -100,12 +99,12 @@
 <section data-view="home" hidden>
   <div class="band hello">
     <div class="wrap">
-      <h2 id="helloName">Hello</h2>
-      <p class="muted" id="helloClass"></p>
+      <h2>Listening lessons</h2>
+      <p class="muted" style="max-width:62ch">Pick a lesson and listen for meaning first. Pass the questions to unlock the transcript and study the language line by line. No account needed: your progress is saved in this browser.</p>
       <div class="progress">
         <div>
           <div class="big" id="progNum">0 of 0</div>
-          <div>lessons passed</div>
+          <div>lessons passed on this device</div>
           <div class="bar" aria-hidden="true"><i id="progBar" style="width:0"></i></div>
         </div>
         <div class="stat"><b id="progAvg">–</b><span>average best score</span></div>
@@ -117,13 +116,13 @@
     <div class="wrap">
       <div class="page-head">
         <h2>Lessons</h2>
-        <div class="chips" id="lvlChips" role="group" aria-label="Filter by level" style="margin:0"></div>
+        <div class="toolbar" style="margin:0">
+          <label class="fld" id="authorWrap" hidden>Teacher<select class="in" id="authorSel"></select></label>
+          <div class="chips" id="lvlChips" role="group" aria-label="Filter by level" style="margin:0"></div>
+        </div>
       </div>
       <div class="lgrid" id="lessonGrid"></div>
-      <div class="block" id="recentBlock">
-        <h3>Recent attempts</h3>
-        <ul class="recent" id="recent"></ul>
-      </div>
+      <p class="small" style="margin-top:20px">Progress is kept in this browser only. Clearing your browsing data resets it. <button class="link" type="button" id="resetProg" style="padding:0;min-height:0">Reset my progress</button></p>
     </div>
   </div>
 </section>
@@ -232,28 +231,23 @@
   </div>
 </section>
 
-<!-- TEACHER: PROGRESS -->
-<section data-view="t-progress" class="band" hidden>
-  <div class="wrap">
-    <div class="page-head">
-      <div><h2>Class progress</h2><p class="muted" style="margin:6px 0 0">Best score per student and lesson. Only published lessons are shown.</p></div>
-      <div class="toolbar" style="margin:0">
-        <label class="fld" id="gbClassWrap">Class<select class="in" id="gbClass"></select></label>
-        <button class="btn" type="button" id="gbCsv">Download CSV</button>
-      </div>
-    </div>
-    <div class="kpis" id="kpis"></div>
-    <div class="scroll" id="gbWrap"></div>
-    <div class="legend"><span><i style="background:light-dark(#dcf3ea,#173c31)"></i>Passed</span><span><i style="background:light-dark(#fff1c2,#3d3410)"></i>Tried, not passed yet</span><span>– Not started</span></div>
-  </div>
-</section>
-
-<!-- TEACHER: LESSONS -->
+<!-- TEACHER: LIBRARY -->
 <section data-view="t-lessons" class="band" hidden>
   <div class="wrap">
     <div class="page-head">
-      <div><h2>Lessons</h2><p class="muted" style="margin:6px 0 0">Students see published lessons only.</p></div>
+      <div><h2>Teacher library</h2><p class="muted" style="margin:6px 0 0">Your lessons and everyone else's. You can view any lesson, and edit only your own.</p></div>
       <a class="btn solid" href="#t-new" style="text-decoration:none;display:inline-flex;align-items:center">New lesson</a>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="toolbar" style="justify-content:space-between">
+      <div class="modes" role="group" aria-label="Which lessons">
+        <button type="button" id="showMine" aria-pressed="true">My lessons</button>
+        <button type="button" id="showAll" aria-pressed="false">All teachers</button>
+      </div>
+      <form id="nameForm" class="toolbar" style="margin:0" novalidate>
+        <label class="fld">Your name on lessons<input class="in" id="myName" maxlength="80" required></label>
+        <button class="btn" type="submit">Save name</button>
+      </form>
     </div>
     <div class="scroll" id="tlWrap"></div>
   </div>
@@ -262,11 +256,12 @@
 <!-- TEACHER: LESSON EDITOR -->
 <section data-view="t-edit" class="band" hidden>
   <div class="wrap">
-    <a class="back" href="#t-lessons">← All lessons</a>
+    <a class="back" href="#t-lessons">← Teacher library</a>
     <div class="page-head" style="margin-top:6px">
       <h2 id="edHeading">New lesson</h2>
       <a class="btn" id="edPreview" href="#" style="text-decoration:none;display:inline-flex;align-items:center" hidden>Preview as student</a>
     </div>
+    <p class="msg" id="edOwner" hidden></p>
     <form id="edForm" novalidate>
       <div class="ed">
         <div>
@@ -313,20 +308,6 @@
         <p class="msg" id="edMsg" role="status" hidden></p>
       </div>
     </form>
-  </div>
-</section>
-
-<!-- TEACHER: CLASSES -->
-<section data-view="t-classes" class="band" hidden>
-  <div class="wrap">
-    <div class="page-head">
-      <div><h2>Classes</h2><p class="muted" style="margin:6px 0 0">Give each class its code. Students type it when they create an account.</p></div>
-      <form id="clForm" class="toolbar" style="margin:0" novalidate>
-        <label class="fld">New class name<input class="in" id="clName" maxlength="80" placeholder="e.g. Prep B" required></label>
-        <button class="btn solid" type="submit">Create class</button>
-      </form>
-    </div>
-    <div class="scroll" id="clWrap"></div>
   </div>
 </section>
 

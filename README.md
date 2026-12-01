@@ -1,8 +1,8 @@
 # The Listening Lab
 
-A membership-based listening practice site for preparation class students. Students create an account, work through listening lessons, and track their progress. Teachers add lessons and follow every student's scores, all from the browser.
+A listening practice site for preparation class students. Students open lessons straight away, with no account. Teachers sign up to publish their own lessons under their own name. Every teacher can view everyone's lessons, but only the author can edit a lesson.
 
-The site runs on **GitHub Pages** (free hosting) and **Supabase** (accounts, database and audio storage).
+The site runs on **GitHub Pages** (free hosting) and **Supabase** (teacher accounts, database and audio storage).
 
 ## How a lesson works
 
@@ -10,62 +10,60 @@ The site runs on **GitHub Pages** (free hosting) and **Supabase** (accounts, dat
 2. The answers are graded **on the server**, so the answer key never reaches the student's browser.
 3. When the student reaches the lesson's pass mark, **Microscope mode** opens: the transcript appears with highlighted phrases. Selecting a phrase jumps the audio to that moment and shows a language note.
 
-## What students get
+## For students (no account)
 
-- Their own account (name, email and password)
-- A dashboard with lessons passed, average best score and recent attempts
-- Lessons filtered by level (A1–C2), each marked *Not started*, *Best 2 / 3* or *Passed*
+- Every published lesson, with its level and the teacher who wrote it
+- Filters by level and by teacher
+- Progress saved in their own browser: lessons passed, best scores and attempts. A lesson they've passed stays unlocked when they come back. Clearing browsing data, or switching device, starts them over.
 - **Sound drills**: The Ear Witness (redacted transcript) and The Decoder (reduced forms such as *gonna* and *shoulda*)
 
-## What teachers get
+## For teachers (account needed)
 
-- **Progress**: a gradebook of every student against every published lesson, downloadable as CSV
-- **Lessons**: create and edit lessons in the browser by uploading an MP3, writing questions, choosing the correct answers and a pass mark, adding the transcript, and timing each language note with "Use current time". Lessons stay as drafts until you publish them.
+- **Teacher library**: your lessons, or every teacher's, with each lesson's status, number of attempts and pass rate
+- **Your own lessons**: create, edit, publish and delete them. Upload an MP3, write questions, choose the correct answers and a pass mark, add the transcript, and time each language note with "Use current time". Lessons stay as drafts until you publish them.
+- **Other teachers' lessons**: open any of them to see everything, including the answer key and notes, but you can't change them. **Preview** shows a lesson as a student sees it.
+- **Your name**: shown on every lesson you make, and you can change it in the library
+- **Student view**, to see the site as students do
 - **Teacher guide**: the research behind the lessons: how listening works, classroom methods, a material finder, six full articles and an APA reference list
+
+Students take quizzes anonymously, so teachers see totals per lesson (attempts and pass rate), not individual students.
 
 ## Setting it up
 
-### 1. Supabase: link the site and choose how emails work
+### 1. Supabase settings
 
-The database, security rules and audio storage are already set up in the Supabase project. Two settings in the Supabase dashboard remain:
+The database, security rules and audio storage are already set up. Two settings in the Supabase dashboard remain:
 
 **a. Tell Supabase where the site lives.** Go to **Authentication → URL Configuration**:
-- **Site URL**: your GitHub Pages address, for example `https://your-username.github.io/listening-lab/`
+- **Site URL**: your GitHub Pages address, for example `https://your-username.github.io/thelisteninglab/`
 - **Redirect URLs**: add the same address
 
-**b. Make sure students can receive emails.** Supabase's built-in email sender only delivers to members of your Supabase team, and only a few emails an hour, so students won't receive confirmation or password-reset emails. Choose one:
+**b. Make sure teachers can receive emails.** Supabase's built-in email sender only delivers to members of your Supabase team, and only a few emails an hour. Choose one:
 
-- **Recommended:** connect an email service under **Authentication → Emails → SMTP Settings**. [Resend](https://resend.com/docs/send-with-supabase-smtp) and [Brevo](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP) both have free plans. Then raise the email limit under **Authentication → Rate Limits**.
-- **Quicker:** turn off **Confirm email** under **Authentication → Sign In / Providers → Email**. Everyone can sign in straight after signing up. Password-reset emails still need an email service, though, so you would reset forgotten passwords from the **Authentication → Users** page.
+- **Quicker:** turn off **Confirm email** under **Authentication → Sign In / Providers → Email**. New teachers can sign in straight after signing up. Password-reset emails still need an email service, so reset forgotten passwords from the **Authentication → Users** page.
+- **Recommended for later:** connect an email service under **Authentication → Emails → SMTP Settings**. [Resend](https://resend.com/docs/send-with-supabase-smtp) and [Brevo](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP) both have free plans.
 
 ### 2. Publish on GitHub Pages
 
-1. Create a new repository on GitHub and upload all the files, keeping the `css`, `js` and `supabase` folders.
+1. Upload all the files to your GitHub repository, keeping the `css`, `js` and `supabase` folders.
 2. Go to **Settings → Pages**.
 3. Under **Build and deployment**, set **Source** to *Deploy from a branch*, choose `main` and `/ (root)`, then click **Save**.
 4. After a minute or two the site is live at `https://<your-username>.github.io/<repository-name>/`.
 
-### 3. Create your teacher account
+### 3. Share it
 
-Open the site and choose **Create account**. **The first account created becomes the teacher account**, so do this before you share the address with students. Every account after that is a student account.
-
-### 4. Finish the first lesson
-
-The Sheldon lesson is already in the database as a draft, with its questions, transcript and notes. In **Lessons**, open it, upload the MP3, check the note timings, tick **Published** and save.
-
-### 5. Share the site
-
-Give your students the site address. They create their own accounts and appear in your Progress table.
+- **Students**: give them the site address. Nothing else is needed.
+- **Teachers**: they choose **Teacher sign in → Create account**.
 
 ## How the data is protected
 
-- Every table uses Supabase row level security. Students can read only their own profile and scores, and only published lessons.
-- Answer keys are visible only to teachers. Quizzes are graded by a database function.
-- Transcripts and language notes unlock only after a student passes that lesson.
-- Lesson audio sits in a private storage bucket. Only signed-in members can play it, through links that expire after three hours.
-- Students can't change their own role or create their own attempts.
+- Every table uses Supabase row level security.
+- Visitors without an account can read only published lessons. They can't see drafts, answer keys, transcripts or the results table.
+- Quizzes are graded by a database function. The transcript and notes are sent only after a pass.
+- Teachers can read every lesson, but the database lets them change, publish or delete only lessons they created. Ownership and the author's name are set by the database, so they can't be faked from the browser.
+- Lesson audio sits in a private storage bucket. Published lessons' audio plays through links that expire after three hours. Only a lesson's author can replace or delete its audio.
 - The key in `js/config.js` is Supabase's public key and is meant to be published. It gives no access beyond what the security rules allow.
-- The Teacher guide is hidden from students in the menus, but its text is part of the page's code, so anyone determined can read it. It contains only published research, nothing private.
+- **Anyone who finds the site can create a teacher account and publish lessons.** If that becomes a problem, the site can be changed so that new teachers need approval first.
 
 `supabase/schema.sql` holds the full database setup, so you can recreate it in a new Supabase project if needed.
 
@@ -74,7 +72,6 @@ Give your students the site address. They create their own accounts and appear i
 - **Colours and fonts**: the variables at the top of `css/style.css` (`--blue`, `--coral`, `--hl` and others). Light and dark themes both come from the same variables.
 - **Material finder suggestions**: the `recFor()` function in `js/app.js`.
 - **References**: the `REFS` list near the end of `js/app.js`.
-- **Class codes (switched off for now)**: the site can also split students into classes, each with its own join code. Set `classCodes: true` in `js/config.js` to require a code at sign-up and bring back the Classes page and the class filter.
 
 ## Main sources
 

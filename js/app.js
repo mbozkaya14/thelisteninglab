@@ -1,4 +1,6 @@
-// The Listening Lab: app logic (Supabase auth, lessons, progress, teacher tools)
+// The Listening Lab: app logic
+// Students use the site without an account (progress stays in their browser).
+// Teachers sign in to add lessons; everyone can view all lessons, authors edit only their own.
 (() => {
 'use strict';
 
@@ -11,10 +13,9 @@ const BUCKET = 'lesson-audio';
 const siteUrl = () => CFG.siteUrl || (location.origin + location.pathname);
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
 const fmtTime = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '–:––';
-const fmtDate = d => d ? new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(d)) : '–';
+const fmtDay = d => d ? new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d)) : '–';
 const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
 
-/* ---------- static widgets (drills, teacher guide) ---------- */
 initStatic();
 
 if (!window.supabase || !CFG.url || !CFG.key) {
@@ -24,10 +25,22 @@ if (!window.supabase || !CFG.url || !CFG.key) {
 const sb = window.supabase.createClient(CFG.url, CFG.key);
 const must = ({ data, error }) => { if (error) throw error; return data; };
 
-const S = { session: null, profile: null, lessons: [], attempts: [], recovery: false, booted: false, level: 'all' };
+const S = { session: null, profile: null, lessons: [], recovery: false, booted: false, level: 'all', author: 'all', scope: 'mine' };
 const isT = () => S.profile?.role === 'teacher';
-const CODES = CFG.classCodes === true;
-if (!CODES) { $('#upCodeWrap').hidden = true; $('#codeOk').hidden = true; $('#gbClassWrap').hidden = true; }
+
+/* ---------- local progress (students, no account) ---------- */
+const PKEY = 'listening-lab-progress';
+const loadProg = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (_) { return {}; } };
+const saveProg = p => { try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch (_) {} };
+function recordLocal(id, res, answers) {
+  const p = loadProg(), cur = p[id] || { tries: 0 };
+  cur.tries = (cur.tries || 0) + 1;
+  const better = !cur.total || (res.passed && !cur.passed) || (res.passed === !!cur.passed && res.score / res.total > cur.score / cur.total);
+  if (better) Object.assign(cur, { score: res.score, total: res.total, passed: res.passed });
+  if (res.passed) cur.answers = answers;
+  cur.at = new Date().toISOString();
+  p[id] = cur; saveProg(p);
+}
 
 /* ---------- toast & messages ---------- */
 let toastTimer;
@@ -37,19 +50,19 @@ const friendly = e => {
   const m = (e && (e.message || e.error_description)) || String(e);
   if (/Invalid login credentials/i.test(m)) return 'That email and password don\'t match. Try again or reset your password.';
   if (/Email not confirmed/i.test(m)) return 'Confirm your email first: open the link we sent you, then sign in.';
-  if (/Invalid class code/i.test(m) || (CODES && /Database error saving new user/i.test(m))) return 'That class code isn\'t valid. Check it with your teacher.';
   if (/Database error saving new user/i.test(m)) return 'The account could not be created. Try again in a minute.';
-  if (/not authorized/i.test(m)) return 'The site can\'t send confirmation emails yet. The teacher needs to finish the email setup in Supabase.';
+  if (/not authorized/i.test(m)) return 'The site can\'t send confirmation emails yet. The email setup in Supabase needs finishing.';
   if (/email rate limit/i.test(m)) return 'Too many sign-up emails were sent in the last hour. Try again later.';
   if (/already registered|already been registered/i.test(m)) return 'An account with this email already exists. Sign in instead.';
   if (/Password should be at least/i.test(m)) return 'Your password needs at least 8 characters.';
+  if (/row-level security|violates row-level/i.test(m)) return 'You can only change your own lessons.';
   if (/rate limit/i.test(m)) return 'Too many attempts. Wait a minute and try again.';
   if (/Failed to fetch|NetworkError/i.test(m)) return 'No connection to the server. Check your internet and try again.';
   return m;
 };
 
 /* ---------- views & navigation ---------- */
-const NAV_OF = { lesson: () => isT() ? 't-lessons' : 'home', 't-edit': () => 't-lessons' };
+const NAV_OF = { lesson: () => 'home', 't-edit': () => 't-lessons', auth: () => 'teachers' };
 function showView(name) {
   $$('main [data-view]').forEach(v => v.hidden = v.dataset.view !== name);
   const key = NAV_OF[name] ? NAV_OF[name]() : name;
@@ -58,32 +71,32 @@ function showView(name) {
 }
 function renderNav() {
   const p = S.profile;
-  if (!p) { $('#nav').innerHTML = ''; $('#who').hidden = true; return; }
-  const items = p.role === 'teacher'
-    ? [['t-progress', 'Progress'], ['t-lessons', 'Lessons'], ...(CODES ? [['t-classes', 'Classes']] : []), ['t-guide', 'Teacher guide'], ['drills', 'Sound drills']]
-    : [['home', 'My lessons'], ['drills', 'Sound drills']];
+  const items = p
+    ? [['t-lessons', 'Teacher library'], ['home', 'Student view'], ['drills', 'Sound drills'], ['t-guide', 'Teacher guide']]
+    : [['home', 'Lessons'], ['drills', 'Sound drills']];
   $('#nav').innerHTML = items.map(([h, l]) => `<a href="#${h}">${l}</a>`).join('');
-  $('#whoName').textContent = p.full_name || p.email || '';
-  $('#who').hidden = false;
+  $('#who').hidden = !p;
+  $('#teacherLink').hidden = !!p;
+  if (p) $('#whoName').textContent = p.full_name || p.email || '';
 }
 
 async function route() {
   if (!S.booted) return;
   stopAudio();
   if (S.recovery) return showView('recovery');
-  if (!S.profile) return showView('auth');
   const h = decodeURIComponent(location.hash.slice(1));
   try {
+    if (h === 'teachers') { if (isT()) { location.hash = 't-lessons'; return; } return showView('auth'); }
     if (h.startsWith('lesson-')) return await openLesson(h.slice(7));
     if (h === 'drills') return showView('drills');
     if (isT()) {
-      if (h === 't-lessons') return await showTLessons();
+      if (h === 'home') return await showHome();
       if (h === 't-new') return await openEditor(null);
       if (h.startsWith('t-edit-')) return await openEditor(h.slice(7));
-      if (h === 't-classes' && CODES) return await showClasses();
       if (h === 't-guide') return showView('t-guide');
-      return await showProgress();
+      return await showLibrary();
     }
+    if (h.startsWith('t-')) return showView('auth');
     return await showHome();
   } catch (e) {
     console.error(e);
@@ -92,7 +105,7 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 
-/* ---------- auth ---------- */
+/* ---------- teacher accounts ---------- */
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') S.recovery = true;
   setTimeout(() => onSession(session, event), 0);
@@ -101,28 +114,31 @@ sb.auth.onAuthStateChange((event, session) => {
 async function onSession(session, event) {
   const uid = session?.user?.id || null;
   if (uid && S.booted && S.profile?.id === uid && event !== 'PASSWORD_RECOVERY') { S.session = session; return; }
+  const wasTeacher = isT();
   S.session = session;
   S.profile = null;
   if (uid) {
     try {
-      const data = must(await sb.from('profiles').select('id,full_name,email,role,class_id,classes(name)').eq('id', uid).maybeSingle());
-      if (data) S.profile = data;
+      const data = must(await sb.from('profiles').select('id,full_name,email,role').eq('id', uid).maybeSingle());
+      if (data && data.role === 'teacher') S.profile = data;
       else {
         await sb.auth.signOut();
-        msg($('#authMsg'), 'This account isn\'t registered for The Listening Lab. Create an account with your class code.', 'bad');
+        msg($('#authMsg'), 'This account isn\'t registered for The Listening Lab. Create a teacher account instead.', 'bad');
       }
     } catch (e) { toast(friendly(e)); }
   }
+  const firstBoot = !S.booted;
   S.booted = true;
   renderNav();
+  if (!firstBoot && !wasTeacher && isT() && (location.hash === '#teachers' || !location.hash)) { location.hash = 't-lessons'; return; }
   route();
 }
 
 $('#signOut').addEventListener('click', async () => {
   await sb.auth.signOut();
-  S.profile = null; S.lessons = []; S.attempts = [];
-  history.replaceState(null, '', location.pathname);
-  renderNav(); route();
+  S.profile = null;
+  renderNav();
+  if (location.hash === '#home') route(); else location.hash = 'home';
 });
 
 const authForms = { in: $('#fIn'), up: $('#fUp'), forgot: $('#fForgot') };
@@ -136,7 +152,6 @@ $('#tabIn').addEventListener('click', () => authTab('in'));
 $('#tabUp').addEventListener('click', () => authTab('up'));
 $('#toForgot').addEventListener('click', () => { authTab('forgot'); $('#fgEmail').value = $('#inEmail').value; });
 $('#backIn').addEventListener('click', () => authTab('in'));
-
 const busy = (form, on) => $$('button[type=submit]', form).forEach(b => b.disabled = on);
 
 authForms.in.addEventListener('submit', async e => {
@@ -146,37 +161,16 @@ authForms.in.addEventListener('submit', async e => {
   busy(e.target, true);
   const { error } = await sb.auth.signInWithPassword({ email, password });
   busy(e.target, false);
-  if (error) msg($('#authMsg'), friendly(error), 'bad');
-  else msg($('#authMsg'), '');
-});
-
-let codeTimer, codeValid = false;
-$('#upCode').addEventListener('input', e => {
-  const v = e.target.value.trim();
-  const out = $('#codeOk');
-  codeValid = false; out.textContent = ''; out.className = 'codeok';
-  clearTimeout(codeTimer);
-  if (v.length < 4) return;
-  codeTimer = setTimeout(async () => {
-    const { data, error } = await sb.rpc('check_signup_code', { p_code: v });
-    if (e.target.value.trim() !== v) return;
-    if (error) { out.textContent = ''; return; }
-    codeValid = !!data;
-    out.textContent = data ? (data.kind === 'teacher' ? 'Teacher code accepted.' : 'You\'ll join ' + data.name + '.') : 'No class has this code.';
-    out.className = 'codeok ' + (data ? 'ok' : 'no');
-  }, 350);
+  if (error) msg($('#authMsg'), friendly(error), 'bad'); else msg($('#authMsg'), '');
 });
 
 authForms.up.addEventListener('submit', async e => {
   e.preventDefault();
-  const full_name = $('#upName').value.trim(), email = $('#upEmail').value.trim(), password = $('#upPass').value, class_code = CODES ? $('#upCode').value.trim().toUpperCase() : '';
-  if (!full_name || !email || (CODES && !class_code)) return msg($('#authMsg'), 'Fill in every field.', 'bad');
+  const full_name = $('#upName').value.trim(), email = $('#upEmail').value.trim(), password = $('#upPass').value;
+  if (!full_name || !email) return msg($('#authMsg'), 'Fill in every field.', 'bad');
   if (password.length < 8) return msg($('#authMsg'), 'Your password needs at least 8 characters.', 'bad');
   busy(e.target, true);
-  const { data, error } = await sb.auth.signUp({
-    email, password,
-    options: { data: CODES ? { app: 'listening-lab', full_name, class_code } : { app: 'listening-lab', full_name }, emailRedirectTo: siteUrl() }
-  });
+  const { data, error } = await sb.auth.signUp({ email, password, options: { data: { app: 'listening-lab', full_name }, emailRedirectTo: siteUrl() } });
   busy(e.target, false);
   if (error) return msg($('#authMsg'), friendly(error), 'bad');
   if (!data.session) {
@@ -205,68 +199,65 @@ $('#fNewPass').addEventListener('submit', async e => {
   busy(e.target, false);
   if (error) return msg($('#npMsg'), friendly(error), 'bad');
   S.recovery = false;
-  history.replaceState(null, '', location.pathname);
   toast('Password saved.');
+  location.hash = 't-lessons';
   route();
 });
 
-/* ---------- data helpers ---------- */
-const LESSON_COLS = 'id,title,description,level,audio_path,questions,pass_mark,published,created_at,updated_at';
+/* ---------- data ---------- */
+const LESSON_COLS = 'id,title,description,level,audio_path,questions,pass_mark,published,created_by,author_name,created_at,updated_at';
 async function loadLessons() {
-  S.lessons = must(await sb.from('lessons').select(LESSON_COLS).order('created_at', { ascending: true })) || [];
-}
-async function loadMyAttempts() {
-  S.attempts = must(await sb.from('attempts').select('id,lesson_id,score,total,passed,created_at').eq('user_id', S.profile.id).order('created_at', { ascending: false })) || [];
-}
-const better = (a, b) => !b || (a.passed && !b.passed) || (a.passed === b.passed && a.score / a.total > b.score / b.total);
-function bestBy(attempts, keyFn) {
-  const m = new Map();
-  for (const a of attempts) { const k = keyFn(a); if (better(a, m.get(k))) m.set(k, a); }
-  return m;
+  S.lessons = must(await sb.from('lessons').select(LESSON_COLS).order('created_at', { ascending: false })) || [];
 }
 
-/* ---------- student home ---------- */
+/* ---------- student home (public) ---------- */
 async function showHome() {
   showView('home');
-  await Promise.all([loadLessons(), loadMyAttempts()]);
-  const p = S.profile;
-  const first = (p.full_name || '').split(' ')[0];
-  $('#helloName').textContent = first ? `Hello, ${first}` : 'Hello';
-  $('#helloClass').textContent = CODES && p.classes?.name ? `Class: ${p.classes.name}` : '';
+  await loadLessons();
   const lessons = S.lessons.filter(l => l.published);
-  const best = bestBy(S.attempts, a => a.lesson_id);
-  const passed = lessons.filter(l => best.get(l.id)?.passed).length;
+  const prog = loadProg();
+  const passed = lessons.filter(l => prog[l.id]?.passed).length;
   $('#progNum').textContent = `${passed} of ${lessons.length}`;
   $('#progBar').style.width = pct(passed, lessons.length) + '%';
-  const tried = lessons.map(l => best.get(l.id)).filter(Boolean);
-  $('#progAvg').textContent = tried.length ? Math.round(tried.reduce((s, a) => s + a.score / a.total, 0) * 100 / tried.length) + '%' : '–';
-  $('#progTries').textContent = S.attempts.length;
+  const tried = lessons.map(l => prog[l.id]).filter(p => p && p.total);
+  $('#progAvg').textContent = tried.length ? Math.round(tried.reduce((s, p) => s + p.score / p.total, 0) * 100 / tried.length) + '%' : '–';
+  $('#progTries').textContent = lessons.reduce((s, l) => s + (prog[l.id]?.tries || 0), 0);
 
+  const authors = [...new Set(lessons.map(l => l.author_name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  if (S.author !== 'all' && !authors.includes(S.author)) S.author = 'all';
+  $('#authorWrap').hidden = authors.length < 2;
+  $('#authorSel').innerHTML = '<option value="all">All teachers</option>' + authors.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+  $('#authorSel').value = S.author;
   const levels = LEVELS.filter(lv => lessons.some(l => l.level === lv));
   if (S.level !== 'all' && !levels.includes(S.level)) S.level = 'all';
   $('#lvlChips').innerHTML = levels.length > 1 ? ['all', ...levels].map(lv => `<button class="chip" type="button" data-lv="${lv}" aria-pressed="${S.level === lv}">${lv === 'all' ? 'All levels' : lv}</button>`).join('') : '';
-  renderLessonGrid(lessons, best);
-
-  const byId = new Map(S.lessons.map(l => [l.id, l]));
-  const recent = S.attempts.slice(0, 6);
-  $('#recentBlock').hidden = !recent.length;
-  $('#recent').innerHTML = recent.map(a => `<li><span>${esc(byId.get(a.lesson_id)?.title || 'Lesson')}</span><span class="pill ${a.passed ? 'pass' : 'try'}">${a.score} / ${a.total}</span><time>${esc(fmtDate(a.created_at))}</time></li>`).join('');
+  renderLessonGrid();
 }
-function renderLessonGrid(lessons, best) {
-  const shown = lessons.filter(l => S.level === 'all' || l.level === S.level);
+function renderLessonGrid() {
+  const prog = loadProg();
+  const shown = S.lessons.filter(l => l.published && (S.level === 'all' || l.level === S.level) && (S.author === 'all' || l.author_name === S.author));
   $('#lessonGrid').innerHTML = shown.length ? shown.map(l => {
-    const b = best.get(l.id);
-    const st = b?.passed ? ['pass', 'Passed'] : b ? ['try', `Best ${b.score} / ${b.total}`] : ['', 'Not started'];
+    const p = prog[l.id];
+    const st = p?.passed ? ['pass', 'Passed'] : p?.total ? ['try', `Best ${p.score} / ${p.total}`] : ['', 'Not started'];
     return `<article class="lcard"><div class="top2"><span class="tag">${esc(l.level)}</span><span class="pill ${st[0]}">${esc(st[1])}</span></div>
       <h3>${esc(l.title)}</h3><p>${esc(l.description)}</p>
-      <a class="btn ${b?.passed ? '' : 'solid'}" href="#lesson-${esc(l.id)}">${b?.passed ? 'Review' : b ? 'Try again' : 'Start'}</a></article>`;
-  }).join('') : `<div class="empty">No lessons yet. Your teacher will add them soon.</div>`;
+      ${l.author_name ? `<span class="small">by ${esc(l.author_name)}</span>` : ''}
+      <a class="btn ${p?.passed ? '' : 'solid'}" href="#lesson-${esc(l.id)}">${p?.passed ? 'Review' : p?.total ? 'Try again' : 'Start'}</a></article>`;
+  }).join('') : `<div class="empty">${S.lessons.some(l => l.published) ? 'No lessons match these filters.' : 'No lessons yet. Check back soon.'}</div>`;
 }
 $('#lvlChips').addEventListener('click', e => {
   const b = e.target.closest('[data-lv]'); if (!b) return;
   S.level = b.dataset.lv;
   $$('#lvlChips .chip').forEach(c => c.setAttribute('aria-pressed', c === b));
-  renderLessonGrid(S.lessons.filter(l => l.published), bestBy(S.attempts, a => a.lesson_id));
+  renderLessonGrid();
+});
+$('#authorSel').addEventListener('change', e => { S.author = e.target.value; renderLessonGrid(); });
+$('#resetProg').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!confirmInline(b, 'Select again to erase your progress')) return;
+  try { localStorage.removeItem(PKEY); } catch (_) {}
+  b.textContent = 'Reset my progress'; b.classList.remove('armed');
+  showHome();
 });
 
 /* ---------- lesson player ---------- */
@@ -275,31 +266,49 @@ const au = $('#lsAudio'), lsPlay = $('#lsPlay'), lsSeek = $('#lsSeek'), lsSvg = 
 
 async function openLesson(id) {
   showView('lesson');
-  $('#lsBack').href = isT() ? '#t-lessons' : '#home';
-  $('#lsBack').textContent = isT() ? '← Back to lessons' : '← All lessons';
+  const back = isT() && S.lessons.find(l => l.id === id && !l.published) ? '#t-lessons' : '#home';
+  $('#lsBack').href = back;
+  $('#lsBack').textContent = back === '#home' ? '← All lessons' : '← Teacher library';
   au.pause(); au.removeAttribute('src'); au.load();
   $('#lsTitle').textContent = 'Loading…'; $('#lsDesc').textContent = ''; $('#lsQuiz').innerHTML = '';
-  $('#acard').hidden = true;
+  $('#acard').hidden = true; $('#lsTranscript').textContent = '';
+  L.lesson = null; L.notes = [];
+  setUnlocked(false); setMode('mon');
   const lesson = must(await sb.from('lessons').select(LESSON_COLS).eq('id', id).maybeSingle());
   if (!lesson) { $('#lsTitle').textContent = 'Lesson not found'; $('#lsDesc').textContent = 'It may have been removed or not published yet.'; return; }
-  if (!isT()) await loadMyAttempts();
-  L.lesson = lesson; L.notes = []; L.seed = [...lesson.id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1;
+  L.lesson = lesson;
+  L.seed = [...lesson.id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 2147483646, 7) + 1;
   $('#lsTitle').textContent = lesson.title;
-  $('#lsDesc').textContent = lesson.description;
+  $('#lsDesc').textContent = lesson.description + (lesson.author_name ? ` Lesson by ${lesson.author_name}.` : '');
   $('#lsLevel').textContent = lesson.level;
   $('#lsDraft').hidden = lesson.published;
   renderQuiz(lesson.questions || []);
   $('#lsNoAudio').hidden = !!lesson.audio_path;
+  $('#lsNoAudio').textContent = 'The audio for this lesson hasn\'t been uploaded yet.';
   lsPlay.disabled = !lesson.audio_path;
   if (lesson.audio_path) {
     const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(lesson.audio_path, 60 * 60 * 3);
     if (error || !data) { $('#lsNoAudio').hidden = false; $('#lsNoAudio').textContent = 'The audio could not be loaded. Refresh the page to try again.'; lsPlay.disabled = true; }
     else au.src = data.signedUrl;
   }
-  const passedBefore = S.attempts.some(a => a.lesson_id === id && a.passed);
-  await setUnlocked(isT() || passedBefore);
-  setMode('mon');
+  if (isT()) {
+    const tr = must(await sb.from('lesson_transcripts').select('transcript,notes').eq('lesson_id', id).maybeSingle());
+    showTranscript(tr?.transcript || '', tr?.notes || []);
+  } else {
+    const saved = loadProg()[id];
+    if (saved?.passed && Array.isArray(saved.answers)) {
+      // Passed before on this device: fetch the transcript again without counting a new attempt
+      const { data } = await sb.rpc('grade_lesson', { p_lesson: id, p_answers: saved.answers, p_record: false });
+      if (data?.passed) showTranscript(data.transcript, data.notes);
+    }
+  }
   tick();
+}
+
+function showTranscript(text, notes) {
+  L.notes = Array.isArray(notes) ? notes : [];
+  renderTranscript(text || '', L.notes);
+  setUnlocked(true);
 }
 
 function renderQuiz(qs) {
@@ -308,16 +317,10 @@ function renderQuiz(qs) {
     + '<button class="btn solid" type="submit">Check answers</button><div class="fb" id="lsFb" aria-live="polite"></div>';
 }
 
-async function setUnlocked(v) {
+function setUnlocked(v) {
   L.unlocked = v;
   $('#modeMic').disabled = !v;
   $('#lockLine').textContent = isT() ? 'Teacher view: both modes are open.' : v ? 'You passed this lesson. Switch modes freely.' : 'Microscope opens when you pass the questions.';
-  if (v) await loadTranscript();
-}
-async function loadTranscript() {
-  const tr = must(await sb.from('lesson_transcripts').select('transcript,notes').eq('lesson_id', L.lesson.id).maybeSingle());
-  L.notes = Array.isArray(tr?.notes) ? tr.notes : [];
-  renderTranscript(tr?.transcript || '', L.notes);
 }
 function renderTranscript(text, notes) {
   const box = $('#lsTranscript');
@@ -413,14 +416,14 @@ $('#lsQuiz').addEventListener('submit', async e => {
   fb.className = 'fb';
   if (ans.some(a => a === null)) { fb.textContent = 'Answer all the questions first.'; return; }
   const btn = $('#lsQuiz button[type=submit]'); btn.disabled = true;
-  const { data, error } = await sb.rpc('submit_attempt', { p_lesson: L.lesson.id, p_answers: ans });
+  const { data, error } = await sb.rpc('grade_lesson', { p_lesson: L.lesson.id, p_answers: ans });
   btn.disabled = false;
   if (error) { fb.classList.add('bad'); fb.textContent = friendly(error); return; }
-  S.attempts.unshift({ lesson_id: L.lesson.id, score: data.score, total: data.total, passed: data.passed, created_at: new Date().toISOString() });
+  if (!isT()) recordLocal(L.lesson.id, data, ans);
   if (data.passed) {
     fb.classList.add('good');
     fb.textContent = `${data.score} of ${data.total} correct. Comprehension verified: Microscope mode is open.`;
-    await setUnlocked(true);
+    showTranscript(data.transcript, data.notes);
     setTimeout(() => setMode('mic'), 900);
   } else {
     fb.classList.add('bad');
@@ -431,99 +434,79 @@ $('#lsQuiz').addEventListener('submit', async e => {
 
 function stopAudio() {
   au.pause();
-  const ed = $('#edAudio'); if (ed) ed.pause();
-  const tape = $('#tape'); if (tape) tape.pause();
+  $('#edAudio')?.pause();
+  $('#tape')?.pause();
 }
 
-/* ---------- teacher: progress ---------- */
-const G = { students: [], classes: [], lessons: [], attempts: [] };
-async function showProgress() {
-  showView('t-progress');
-  const [students, classes, lessons, attempts] = (await Promise.all([
-    sb.from('profiles').select('id,full_name,email,role,class_id,created_at').eq('role', 'student').order('full_name', { ascending: true }),
-    sb.from('classes').select('id,name,code').order('name', { ascending: true }),
-    sb.from('lessons').select('id,title,level,published,created_at').order('created_at', { ascending: true }),
-    sb.from('attempts').select('user_id,lesson_id,score,total,passed,created_at').order('created_at', { ascending: false }).limit(10000)
+/* ---------- teacher library ---------- */
+async function showLibrary() {
+  showView('t-lessons');
+  $('#myName').value = S.profile.full_name || '';
+  const [lessons, atts] = (await Promise.all([
+    sb.from('lessons').select(LESSON_COLS).order('created_at', { ascending: false }),
+    sb.from('attempts').select('lesson_id,passed,created_at').limit(20000)
   ])).map(must);
-  Object.assign(G, { students: students || [], classes: classes || [], lessons: (lessons || []).filter(l => l.published), attempts: attempts || [] });
-  const sel = $('#gbClass'), keep = sel.value;
-  sel.innerHTML = '<option value="all">All classes</option>' + G.classes.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-  sel.value = [...sel.options].some(o => o.value === keep) ? keep : 'all';
-  renderGradebook();
-}
-function gradeData() {
-  const cls = CODES ? $('#gbClass').value : 'all';
-  const students = G.students.filter(s => cls === 'all' || s.class_id === cls);
-  const ids = new Set(students.map(s => s.id));
-  const atts = G.attempts.filter(a => ids.has(a.user_id));
-  const best = bestBy(atts, a => a.user_id + '|' + a.lesson_id);
-  const last = new Map(); atts.forEach(a => { if (!last.has(a.user_id)) last.set(a.user_id, a.created_at); });
-  const count = new Map(); atts.forEach(a => count.set(a.user_id, (count.get(a.user_id) || 0) + 1));
-  const className = new Map(G.classes.map(c => [c.id, c.name]));
-  return { students, atts, best, last, count, className };
-}
-function renderGradebook() {
-  const { students, atts, best, last, count, className } = gradeData();
-  const L2 = G.lessons;
-  const week = Date.now() - 7 * 864e5;
-  const passes = students.reduce((s, st) => s + L2.filter(l => best.get(st.id + '|' + l.id)?.passed).length, 0);
+  S.lessons = lessons || [];
+  const stats = new Map();
+  (atts || []).forEach(a => { const s = stats.get(a.lesson_id) || { n: 0, p: 0, week: 0 }; s.n++; if (a.passed) s.p++; if (new Date(a.created_at) >= Date.now() - 7 * 864e5) s.week++; stats.set(a.lesson_id, s); });
+  S.stats = stats;
+  const mine = S.lessons.filter(l => l.created_by === S.profile.id);
+  const sum = k => mine.reduce((s, l) => s + (stats.get(l.id)?.[k] || 0), 0);
   const kpis = [
-    [students.length, 'students'],
-    [L2.length, 'published lessons'],
-    [atts.filter(a => new Date(a.created_at) >= week).length, 'attempts in the last 7 days'],
-    [students.length && L2.length ? pct(passes, students.length * L2.length) + '%' : '–', 'of lessons passed']
+    [mine.length, 'my lessons'],
+    [mine.filter(l => l.published).length, 'published'],
+    [sum('week'), 'attempts on my lessons this week'],
+    [sum('n') ? pct(sum('p'), sum('n')) + '%' : '–', 'of attempts on my lessons pass']
   ];
   $('#kpis').innerHTML = kpis.map(([v, l]) => `<div class="kpi"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
-  if (!students.length) { $('#gbWrap').innerHTML = `<div class="empty">${CODES ? 'No students here yet. Share a class code from the Classes page.' : 'No students yet. Share the site address with your class: they create their own accounts.'}</div>`; return; }
-  const head = `<tr><th>Student</th>${CODES ? '<th>Class</th>' : ''}${L2.map(l => `<th title="${esc(l.title)}">${esc(l.title)}<small>${esc(l.level)}</small></th>`).join('')}<th class="num">Passed</th><th class="num">Attempts</th><th>Last active</th></tr>`;
-  const rows = students.map(s => {
-    const cells = L2.map(l => { const b = best.get(s.id + '|' + l.id); return `<td class="gc ${b ? (b.passed ? 'pass' : 'try') : ''}">${b ? `${b.score}/${b.total}` : '–'}</td>`; }).join('');
-    const p = L2.filter(l => best.get(s.id + '|' + l.id)?.passed).length;
-    return `<tr><td><strong>${esc(s.full_name || '(no name)')}</strong><small>${esc(s.email)}</small></td>${CODES ? `<td>${esc(className.get(s.class_id) || '–')}</td>` : ''}${cells}<td class="num">${p} / ${L2.length}</td><td class="num">${count.get(s.id) || 0}</td><td style="white-space:nowrap">${esc(last.has(s.id) ? fmtDate(last.get(s.id)) : '–')}</td></tr>`;
-  }).join('');
-  $('#gbWrap').innerHTML = `<table class="gb"><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+  renderLibrary();
 }
-$('#gbClass').addEventListener('change', renderGradebook);
-$('#gbCsv').addEventListener('click', () => {
-  const { students, best, last, count, className } = gradeData();
-  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [['Student', 'Email', ...(CODES ? ['Class'] : []), ...G.lessons.map(l => l.title), 'Lessons passed', 'Attempts', 'Last active'].map(q).join(',')];
-  students.forEach(s => lines.push([s.full_name, s.email, ...(CODES ? [className.get(s.class_id) || ''] : []),
-    ...G.lessons.map(l => { const b = best.get(s.id + '|' + l.id); return b ? `${b.score}/${b.total}${b.passed ? ' (passed)' : ''}` : ''; }),
-    G.lessons.filter(l => best.get(s.id + '|' + l.id)?.passed).length, count.get(s.id) || 0, last.get(s.id) || ''].map(q).join(',')));
-  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `listening-lab-progress-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-});
-
-/* ---------- teacher: lessons list ---------- */
-async function showTLessons() {
-  showView('t-lessons');
-  await loadLessons();
-  const atts = must(await sb.from('attempts').select('lesson_id,user_id,passed').limit(10000)) || [];
-  const passers = new Map();
-  atts.forEach(a => { if (a.passed) { if (!passers.has(a.lesson_id)) passers.set(a.lesson_id, new Set()); passers.get(a.lesson_id).add(a.user_id); } });
-  if (!S.lessons.length) { $('#tlWrap').innerHTML = '<div class="empty">No lessons yet. Create your first one with "New lesson".</div>'; return; }
-  $('#tlWrap').innerHTML = `<table class="tl"><thead><tr><th>Lesson</th><th>Level</th><th class="num">Questions</th><th>Audio</th><th>Status</th><th class="num">Students passed</th><th>Actions</th></tr></thead><tbody>${
-    S.lessons.map(l => `<tr><td><strong>${esc(l.title)}</strong></td><td>${esc(l.level)}</td><td class="num">${(l.questions || []).length}</td><td>${l.audio_path ? 'Uploaded' : '<span class="pill try">Missing</span>'}</td>
-      <td><span class="pill ${l.published ? 'pass' : 'draft'}">${l.published ? 'Published' : 'Draft'}</span></td><td class="num">${passers.get(l.id)?.size || 0}</td>
-      <td><div class="acts"><a class="btn sm" href="#t-edit-${esc(l.id)}">Edit</a><a class="btn sm" href="#lesson-${esc(l.id)}">Preview</a><button class="btn sm" type="button" data-pub="${esc(l.id)}" data-to="${l.published ? '0' : '1'}">${l.published ? 'Unpublish' : 'Publish'}</button></div></td></tr>`).join('')
+function renderLibrary() {
+  $('#showMine').setAttribute('aria-pressed', S.scope === 'mine');
+  $('#showAll').setAttribute('aria-pressed', S.scope === 'all');
+  const me = S.profile.id;
+  const rows = S.lessons.filter(l => S.scope === 'all' || l.created_by === me);
+  if (!rows.length) {
+    $('#tlWrap').innerHTML = `<div class="empty">${S.scope === 'mine' ? 'You haven\'t made any lessons yet. Start with "New lesson".' : 'No lessons yet.'}</div>`;
+    return;
+  }
+  $('#tlWrap').innerHTML = `<table class="tl"><thead><tr><th>Lesson</th><th>Teacher</th><th>Level</th><th>Status</th><th class="num">Attempts</th><th class="num">Pass rate</th><th>Actions</th></tr></thead><tbody>${
+    rows.map(l => {
+      const own = l.created_by === me, st = S.stats.get(l.id) || { n: 0, p: 0 };
+      return `<tr><td><strong>${esc(l.title)}</strong><small style="display:block;color:var(--mute)">Updated ${esc(fmtDay(l.updated_at))}${l.audio_path ? '' : ' · no audio yet'}</small></td>
+        <td>${own ? 'You' : esc(l.author_name || '–')}</td><td>${esc(l.level)}</td>
+        <td><span class="pill ${l.published ? 'pass' : 'draft'}">${l.published ? 'Published' : 'Draft'}</span></td>
+        <td class="num">${st.n}</td><td class="num">${st.n ? pct(st.p, st.n) + '%' : '–'}</td>
+        <td><div class="acts">${own
+          ? `<a class="btn sm" href="#t-edit-${esc(l.id)}">Edit</a><a class="btn sm" href="#lesson-${esc(l.id)}">Preview</a><button class="btn sm" type="button" data-pub="${esc(l.id)}" data-to="${l.published ? '0' : '1'}">${l.published ? 'Unpublish' : 'Publish'}</button>`
+          : `<a class="btn sm" href="#t-edit-${esc(l.id)}">View</a><a class="btn sm" href="#lesson-${esc(l.id)}">Preview</a>`}</div></td></tr>`;
+    }).join('')
   }</tbody></table>`;
 }
+$('#showMine').addEventListener('click', () => { S.scope = 'mine'; renderLibrary(); });
+$('#showAll').addEventListener('click', () => { S.scope = 'all'; renderLibrary(); });
 $('#tlWrap').addEventListener('click', async e => {
   const b = e.target.closest('[data-pub]'); if (!b) return;
   const to = b.dataset.to === '1';
   const l = S.lessons.find(x => x.id === b.dataset.pub);
   if (to && l && !l.audio_path && !confirmInline(b, 'No audio yet. Publish anyway?')) return;
   b.disabled = true;
-  try { must(await sb.from('lessons').update({ published: to, updated_at: new Date().toISOString() }).eq('id', b.dataset.pub)); toast(to ? 'Lesson published.' : 'Lesson moved back to drafts.'); }
+  try { must(await sb.from('lessons').update({ published: to }).eq('id', b.dataset.pub)); toast(to ? 'Lesson published: students can see it now.' : 'Lesson moved back to drafts.'); }
   catch (err) { toast(friendly(err)); }
-  showTLessons();
+  showLibrary();
 });
-// Two-step confirmation inside the button (dialogs are not used)
+$('#nameForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('#myName').value.trim();
+  if (!name) return toast('Enter the name students should see.');
+  try {
+    must(await sb.from('profiles').update({ full_name: name }).eq('id', S.profile.id));
+    S.profile.full_name = name; renderNav();
+    toast('Saved. Your lessons now show "by ' + name + '".');
+    showLibrary();
+  } catch (err) { toast(friendly(err)); }
+});
+// Two-step confirmation inside the button
 function confirmInline(btn, text) {
   if (btn.dataset.armed) { delete btn.dataset.armed; return true; }
   const orig = btn.textContent;
@@ -546,12 +529,13 @@ async function openEditor(id) {
     ])).map(must);
     if (!lesson) { toast('Lesson not found.'); location.hash = 't-lessons'; return; }
   }
+  const own = !lesson || lesson.created_by === S.profile.id;
   E = {
     id: id || uuid(), isNew: !id, file: null, audioPath: lesson?.audio_path || null,
     questions: (lesson?.questions?.length ? lesson.questions : [{ q: '', options: ['', '', ''] }]).map((q, i) => ({ q: q.q || '', options: [...(q.options || ['', ''])], correct: key?.answers?.[i] ?? null })),
     notes: (Array.isArray(tr?.notes) ? tr.notes : []).map(n => ({ phrase: n.phrase || '', t: n.t ?? 0, title: n.title || '', desc: n.desc || '' }))
   };
-  $('#edHeading').textContent = id ? 'Edit lesson' : 'New lesson';
+  $('#edHeading').textContent = !id ? 'New lesson' : own ? 'Edit lesson' : 'View lesson';
   $('#edTitle').value = lesson?.title || '';
   $('#edDesc').value = lesson?.description || '';
   $('#edLevel').value = lesson?.level || 'B1';
@@ -560,7 +544,7 @@ async function openEditor(id) {
   $('#edPub').checked = !!lesson?.published;
   $('#edTranscript').value = tr?.transcript || '';
   $('#edFile').value = '';
-  $('#edDelete').hidden = !id;
+  $('#edDelete').hidden = !id || !own;
   $('#edPreview').hidden = !id;
   $('#edPreview').href = '#lesson-' + E.id;
   const ea = $('#edAudio');
@@ -572,6 +556,17 @@ async function openEditor(id) {
     if (data) { ea.src = data.signedUrl; ea.hidden = false; }
   }
   renderQs(); renderNotes();
+  setReadOnly(!own, lesson);
+}
+
+// Other teachers' lessons open read-only: everything visible, nothing editable
+function setReadOnly(ro, lesson) {
+  E.readOnly = ro;
+  $$('#edForm input, #edForm textarea, #edForm select, #edForm button').forEach(el => el.disabled = ro);
+  ['#edAddQ', '#edAddN', '.savebar'].forEach(sel => $(sel).hidden = ro);
+  $('#edFile').closest('label').hidden = ro;
+  $$('#edForm [data-act="delq"], #edForm [data-act="addopt"], #edForm [data-act="delopt"], #edForm [data-act="deln"], #edForm [data-act="now"]').forEach(el => el.hidden = ro);
+  msg($('#edOwner'), ro ? `This lesson is by ${lesson?.author_name || 'another teacher'}. You can view everything, including the answer key, but only its author can change it.` : '');
 }
 
 function renderQs() {
@@ -662,6 +657,7 @@ $('#edFile').addEventListener('change', e => {
 
 $('#edForm').addEventListener('submit', async e => {
   e.preventDefault();
+  if (E.readOnly) return;
   const out = $('#edMsg');
   const title = $('#edTitle').value.trim();
   if (!title) return msg(out, 'Give the lesson a title.', 'bad');
@@ -687,7 +683,7 @@ $('#edForm').addEventListener('submit', async e => {
       if (E.audioPath) await sb.storage.from(BUCKET).remove([E.audioPath]);
       audioPath = path;
     }
-    const row = { title, description: $('#edDesc').value.trim(), level: $('#edLevel').value, pass_mark: +$('#edPass').value, published: $('#edPub').checked, questions: qs, audio_path: audioPath, updated_at: new Date().toISOString() };
+    const row = { title, description: $('#edDesc').value.trim(), level: $('#edLevel').value, pass_mark: +$('#edPass').value, published: $('#edPub').checked, questions: qs, audio_path: audioPath };
     if (E.isNew) must(await sb.from('lessons').insert({ id: E.id, ...row }));
     else must(await sb.from('lessons').update(row).eq('id', E.id));
     must(await sb.from('lesson_keys').upsert({ lesson_id: E.id, answers: key }));
@@ -699,7 +695,7 @@ $('#edForm').addEventListener('submit', async e => {
     $('#edHeading').textContent = 'Edit lesson';
     $('#edDelete').hidden = false; $('#edPreview').hidden = false;
     if (wasNew) history.replaceState(null, '', '#t-edit-' + E.id);
-    msg(out, row.published ? 'Saved. Students can see this lesson.' : 'Saved as a draft. Tick "Published" when it\'s ready.', 'good');
+    msg(out, row.published ? 'Saved and published: students can see this lesson.' : 'Saved as a draft. Tick "Published" when it\'s ready.', 'good');
   } catch (err) {
     msg(out, friendly(err), 'bad');
   } finally { btn.disabled = false; }
@@ -712,48 +708,10 @@ $('#edDelete').addEventListener('click', async e => {
   try {
     if (E.audioPath) await sb.storage.from(BUCKET).remove([E.audioPath]);
     must(await sb.from('lessons').delete().eq('id', E.id));
-    toast('Lesson deleted, with its scores.');
+    toast('Lesson deleted.');
     location.hash = 't-lessons';
   } catch (err) { msg($('#edMsg'), friendly(err), 'bad'); }
   finally { b.disabled = false; b.textContent = 'Delete lesson'; b.classList.remove('armed'); }
-});
-
-/* ---------- teacher: classes ---------- */
-async function showClasses() {
-  showView('t-classes');
-  const [classes, students] = (await Promise.all([
-    sb.from('classes').select('id,name,code,created_at').order('name', { ascending: true }),
-    sb.from('profiles').select('class_id').eq('role', 'student')
-  ])).map(must);
-  const counts = new Map(); (students || []).forEach(s => counts.set(s.class_id, (counts.get(s.class_id) || 0) + 1));
-  $('#clWrap').innerHTML = (classes || []).length ? `<table><thead><tr><th>Class</th><th>Join code</th><th class="num">Students</th><th>Actions</th></tr></thead><tbody>${
-    classes.map(c => `<tr><td><strong>${esc(c.name)}</strong></td><td class="code">${esc(c.code)}</td><td class="num">${counts.get(c.id) || 0}</td>
-      <td><div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-copy="${esc(c.code)}">Copy code</button><button class="btn sm" type="button" data-newcode="${esc(c.id)}">New code</button><button class="btn sm danger" type="button" data-delc="${esc(c.id)}">Delete</button></div></td></tr>`).join('')
-  }</tbody></table><p class="small" style="margin-top:12px">A new code stops the old one from working for new sign-ups. Deleting a class keeps its students' accounts and scores.</p>` : '<div class="empty">No classes yet. Create one, then give its code to your students.</div>';
-}
-$('#clForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const name = $('#clName').value.trim(); if (!name) return;
-  try { must(await sb.from('classes').insert({ name })); $('#clName').value = ''; toast('Class created.'); showClasses(); }
-  catch (err) { toast(friendly(err)); }
-});
-$('#clWrap').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b) return;
-  try {
-    if (b.dataset.copy) {
-      try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch (_) { b.textContent = 'Copy failed'; }
-      setTimeout(() => b.textContent = 'Copy code', 1800);
-    } else if (b.dataset.newcode) {
-      if (!confirmInline(b, 'Select again to replace')) return;
-      const code = must(await sb.rpc('gen_class_code'));
-      must(await sb.from('classes').update({ code }).eq('id', b.dataset.newcode));
-      toast('New code created.'); showClasses();
-    } else if (b.dataset.delc) {
-      if (!confirmInline(b, 'Select again to delete')) return;
-      must(await sb.from('classes').delete().eq('id', b.dataset.delc));
-      toast('Class deleted.'); showClasses();
-    }
-  } catch (err) { toast(friendly(err)); }
 });
 
 /* ---------- static widgets ---------- */
