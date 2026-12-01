@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Listening Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Gentium+Book+Plus&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching resource: clear, warm, practical
+   IDEA a speech lab's waveform printout: what was said vs what the ear actually gets
+   PICTURE a wide waveform of "What do you want to do?" with dictionary words above and the spoken chunks below
+   COLOUR white ground, cobalt fields, coral for reduced sounds, highlighter yellow for reveals
+   TYPE Archivo for titles + Source Sans 3 for text, Gentium for IPA
+   LAYOUT laptop: title band then full-width waveform; phone: title, waveform, links stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1117);--ink:light-dark(#15172b,#eceefa);--mute:light-dark(#545a78,#a9aec8);--line:light-dark(#e2e4ef,#2a2e44);--panel:light-dark(#f4f5fb,#181b28);--blue:light-dark(#2a35c9,#1e2690);--blue-ink:light-dark(#2a35c9,#9aa4ff);--coral:light-dark(#d9411f,#ff8061);--hl:light-dark(#ffe27a,#f2cf4a);--hl-ink:#15172b}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:Archivo,system-ui,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(30px,4vw,44px);font-weight:800}
+h3{font-size:22px;font-weight:700;margin-bottom:8px}
+h4{font-size:17px;font-weight:700;margin-bottom:4px}
+p{margin:0 0 12px}
+a{color:var(--blue-ink)}
+.ipa{font-family:"Gentium Book Plus","Charis SIL","Doulos SIL",serif;font-size:1.05em;white-space:nowrap}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.alt{background:var(--panel)}
+.lede{font-size:19px;color:var(--mute);max-width:62ch;margin-top:12px}
+.muted{color:var(--mute)}
+.small{font-size:14px;color:var(--mute)}
+/* nav */
+.top{position:sticky;top:0;z-index:20;background:var(--blue);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px)}
+.brand{font:800 18px Archivo,sans-serif;color:#fff;text-decoration:none;flex:none}
+.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.nav a{flex:none;color:#fff;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:600;font-size:15px}
+.nav a:hover,.nav a:focus-visible{background:rgba(255,255,255,.16)}
+/* hero */
+.hero{background:var(--blue);color:#fff;padding-top:clamp(28px,4vw,56px);padding-bottom:0}
+.hero h1{font-size:clamp(40px,6vw,64px);font-weight:800}
+.hero .lede{color:rgba(255,255,255,.82)}
+.wave{margin-top:clamp(24px,4vw,40px);background:light-dark(#fff,#12152a);color:var(--ink);border-radius:16px 16px 0 0;padding:20px clamp(14px,3vw,32px) 22px}
+.wrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:end}
+.wrow span{text-align:center;font:700 clamp(14px,2vw,20px) Archivo,sans-serif;padding:6px 2px;border-bottom:2px solid var(--line)}
+.wrow.heard span{border:0;border-top:3px solid var(--coral);color:var(--coral);padding-top:8px}
+.wrow.heard span:nth-child(1){grid-column:1/4}.wrow.heard span:nth-child(2){grid-column:4/6}.wrow.heard span:nth-child(3){grid-column:6/7}
+.wlabel{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:4px 0}
+.fig{position:relative;min-height:150px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--coral);left:0;animation:sweep 7s linear infinite}
+@keyframes sweep{to{left:100%}}
+@media(prefers-reduced-motion:reduce){.playhead{display:none}html{scroll-behavior:auto}}
+.legend2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;font-size:15px}
+.legend2 b{display:block;font-family:Archivo,sans-serif}
+/* generic layout */
+.sec-head{display:grid;gap:8px;margin-bottom:32px;max-width:760px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:24px}
+.alt .card{background:var(--bg)}
+.block{margin-top:56px}
+.block:first-of-type{margin-top:0}
+.block>h3{font-size:clamp(24px,3vw,30px);margin-bottom:12px}
+.cols-text{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:start}
+ul.tight{margin:0 0 12px;padding-left:20px}
+ul.tight li{margin-bottom:6px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:light-dark(#e6e8fb,#252a52);color:var(--blue-ink);margin-bottom:10px}
+.tag.fix{background:light-dark(#fde5df,#4a231b);color:var(--coral)}
+.tag.assess{background:light-dark(#f1e6fb,#3a2850);color:light-dark(#6b21a8,#d1a6ff)}
+.tag.method{background:light-dark(#dcf3ea,#173c31);color:light-dark(#0b6b4f,#7fe0bf)}
+.btn{font:600 15px "Source Sans 3",sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--blue-ink);background:transparent;color:var(--blue-ink);cursor:pointer}
+.btn:hover{background:light-dark(#eef0ff,#1d2240)}
+.btn.solid{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:focus-visible,.nav a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.src{font-size:14px;color:var(--mute);margin-top:10px}
+.stage{border-top:4px solid var(--blue-ink);padding-top:14px}
+.stage .when{font:800 15px Archivo,sans-serif;color:var(--blue-ink)}
+.q{background:var(--panel);border-radius:10px;padding:12px 14px;margin:8px 0}
+/* chart */
+.chart{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:20px}
+.chart .fig{min-height:300px}
+.chart svg text{font:14px "Source Sans 3",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.readout{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:14px 0 6px}
+.readout strong{font:800 clamp(26px,3vw,34px) Archivo,sans-serif;color:var(--coral)}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue-ink);cursor:pointer}
+/* labs */
+.lab{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,32px)}
+.player{display:grid;gap:10px;background:var(--panel);border-radius:12px;padding:16px;margin-bottom:18px}
+audio{width:100%}
+.fallback{display:none;font-size:15px}
+.fallback.on{display:block}
+.fallback label{font-weight:600}
+.fallback input{font-size:16px;margin-top:6px;max-width:100%}
+.paper{background:light-dark(#fbfaf4,#1b1d2b);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,3vw,28px);font-size:18px;line-height:2}
+.red{background:var(--ink);color:transparent;border:0;border-radius:3px;padding:0 4px;font:inherit;cursor:pointer;line-height:1.5}
+.red:hover,.red.open{background:var(--hl);color:var(--hl-ink);font-weight:700}
+.blur{background:light-dark(#e8eaff,#232850);color:var(--blue-ink);border:0;border-radius:6px;padding:0 6px;font:inherit;font-weight:700;cursor:pointer;filter:blur(4px);transition:filter .2s;line-height:1.5}
+.blur:hover,.blur.open{filter:none}
+.blur.sel{outline:2px solid var(--coral)}
+.note{min-height:64px;margin-top:14px;background:var(--panel);border-radius:10px;padding:12px 16px;font-size:16px}
+.note b{color:var(--coral)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.key{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:24px}
+.key div{border-top:3px solid var(--coral);padding-top:10px;font-size:15px}
+/* dual-track lab */
+.dualtop{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:20px}
+.dualtop>div:first-child{max-width:640px}
+.modes{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+.modes button{min-height:44px;padding:8px 16px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:700 15px Archivo,sans-serif;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--blue);color:#fff}
+.modes button:disabled{color:var(--mute);cursor:not-allowed}
+.lockline{font-size:14px;color:var(--mute);margin-top:6px}
+.dual{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.deck{background:var(--panel);border-radius:14px;padding:18px;display:grid;gap:12px}
+.deck .fig{min-height:120px}
+.deck svg text{font:13px "Source Sans 3",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.playbtn{width:100%;min-height:52px;border:0;border-radius:99px;background:var(--blue);color:#fff;font:700 18px Archivo,sans-serif;cursor:pointer}
+.time{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+input[type=range]:disabled{opacity:.45;cursor:not-allowed}
+.status{font-weight:700;font-size:15px;color:var(--coral)}
+.status.on{color:var(--blue-ink)}
+.qz{border:0;border-bottom:1px solid var(--line);padding:0 0 12px;margin:0 0 14px}
+.qz legend{font:700 17px Archivo,sans-serif;padding:0;margin-bottom:6px}
+.qz label{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.qz input{width:20px;height:20px;flex:none;accent-color:var(--blue-ink)}
+.fb{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--panel)}
+.fb:empty{display:none}
+.fb.good{background:light-dark(#dcf3ea,#173c31)}
+.fb.bad{background:light-dark(#fde5df,#4a231b)}
+.tline{font-size:18px;line-height:1.9;margin:0 0 12px}
+.hot{background:color-mix(in srgb,var(--hl) 30%,transparent);border:0;border-bottom:2px solid var(--hl);color:inherit;font:inherit;padding:0 3px;border-radius:3px;cursor:pointer}
+.hot:hover,.hot.sel{background:var(--hl);color:var(--hl-ink)}
+.acard{margin-top:16px;background:var(--panel);border-radius:12px;padding:16px 18px}
+.acard[hidden]{display:none}
+.acard h4{color:var(--blue-ink)}
+/* finder */
+.finder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:stretch}
+.ctrl{margin-bottom:18px}
+.ctrl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ctrl output{font:800 20px Archivo,sans-serif;color:var(--blue-ink)}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);gap:4px}
+.result{background:var(--blue);color:#fff;border-radius:16px;padding:clamp(20px,3vw,32px);display:flex;flex-direction:column;justify-content:center}
+.result .k{font-size:15px;opacity:.85;margin-bottom:8px}
+.result p{font:700 clamp(20px,2.4vw,26px)/1.3 Archivo,sans-serif;margin:0;transition:opacity .25s}
+/* archive */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.chip{min-height:44px;padding:8px 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px "Source Sans 3",sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.arts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.art{display:flex;flex-direction:column;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:22px;cursor:pointer;font:inherit;color:inherit;transition:transform .15s,border-color .15s}
+.art:hover{transform:translateY(-3px);border-color:var(--blue-ink)}
+.art p{color:var(--mute);font-size:16px;flex:1}
+.art .src{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.art[hidden]{display:none}
+dialog{width:min(860px,100% - 24px);max-height:92vh;border:0;border-radius:16px;padding:0;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(15,17,40,.6)}
+.dhead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel);padding:10px 16px 10px clamp(18px,5vw,48px);border-bottom:1px solid var(--line)}
+.dhead .tag{margin:0}
+.x{min-width:44px;min-height:44px;border:0;background:transparent;font-size:28px;color:var(--mute);cursor:pointer;border-radius:8px}
+.dbody{padding:clamp(18px,5vw,48px);font-size:17px}
+.dbody h2{font-size:clamp(28px,4vw,38px);margin-bottom:18px}
+.dbody h3{margin-top:32px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.abstract{background:light-dark(#eef0ff,#1b2045);border-radius:10px;padding:18px 20px;margin-bottom:8px}
+.idea{border-left:4px solid var(--blue-ink);background:var(--panel);padding:14px 20px;margin:24px 0;font-size:19px}
+.idea span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:16px;margin:16px 0}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--panel)}
+.refs{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.refs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:16px}
+.copy{min-height:44px;min-width:84px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px "Source Sans 3",sans-serif;cursor:pointer}
+.copy.ok{border-color:var(--blue-ink);color:var(--blue-ink)}
+footer{background:var(--blue);color:#fff}
+footer p{margin:0;opacity:.9}
+@media(max-width:900px){.dual{grid-template-columns:minmax(0,1fr)}.g3,.arts{grid-template-columns:repeat(2,minmax(0,1fr))}.key{grid-template-columns:repeat(3,minmax(0,1fr))}.cols-text{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.finder{grid-template-columns:minmax(0,1fr)}.result{position:sticky;bottom:8px;z-index:5}}
+@media(max-width:600px){.g2,.g3,.arts,.legend2{grid-template-columns:minmax(0,1fr)}.key{grid-template-columns:repeat(2,minmax(0,1fr))}.top .wrap{gap:10px}.brand{display:none}table{font-size:14px}th,td{padding:8px 6px}.paper{font-size:17px}.refs li{grid-template-columns:minmax(0,1fr)}.copy{justify-self:start}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">The Listening Lab</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#how">How listening works</a>
+      <a href="#classroom">In the classroom</a>
+      <a href="#labs">Practice labs</a>
+      <a href="#finder">Material finder</a>
+      <a href="#archive">Archive</a>
+      <a href="#references">References</a>
+    </nav>
+  </div>
+</header>
+
+<section class="band hero" id="top">
+  <div class="wrap">
+    <h1>The Listening Lab</h1>
+    <p class="lede">A teacher's guide to second-language listening: how listeners turn sound into meaning, how to plan lessons around it, and labs where students hear what native speakers really say. Built on the work of Nunan, Richards, Rost, Vandergrift and Goh.</p>
+    <div class="wave" aria-label="Diagram: the sentence What do you want to do, written word by word, and below it the three sound chunks a listener actually hears">
+      <div class="wlabel"><span>What the dictionary gives</span><span>Six separate words</span></div>
+      <div class="wrow"><span>What</span><span>do</span><span>you</span><span>want</span><span>to</span><span>do?</span></div>
+      <div class="fig" id="waveFig"><svg id="waveSvg" aria-hidden="true"></svg><div class="playhead"></div></div>
+      <div class="wrow heard"><span class="ipa">/wɒdʒə/</span><span class="ipa">/wɒnə/</span><span class="ipa">/duː/</span></div>
+      <div class="wlabel"><span>What the ear gets</span><span>Three chunks, no gaps between words</span></div>
+      <div class="legend2">
+        <div><b>Bottom-up</b>The listener builds upward from this sound stream: sounds, then words, then grammar.</div>
+        <div><b>Top-down</b>The listener predicts from context: someone holding a menu is probably asking about plans for the evening.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW LISTENING WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>How listening works</h2>
+      <p class="lede">Listening is active work, not a "bucket" that words are poured into. Four ideas explain most of what goes right and wrong for learners.</p>
+    </div>
+
+    <div class="block">
+      <h3>Two processes run at the same time</h3>
+      <p class="muted" style="max-width:70ch">Skilled listeners combine sound decoding with prediction, so they can follow fast, ambiguous speech even when part of the signal is lost.</p>
+      <div class="g2" style="margin-top:20px">
+        <div class="card">
+          <span class="tag">Data-driven</span>
+          <h4>Bottom-up processing</h4>
+          <p>The listener decodes the acoustic signal and builds meaning from the smallest unit upward.</p>
+          <ul class="tight">
+            <li><strong>Phonemic level:</strong> telling sounds apart, such as /p/ and /b/.</li>
+            <li><strong>Lexical level:</strong> finding word boundaries and accessing the mental dictionary.</li>
+            <li><strong>Syntactic level:</strong> parsing grammar: who did what to whom.</li>
+          </ul>
+          <p><strong>Failure mode:</strong> Rost calls it the garden path effect. A learner who only decodes processes in a straight line; mishear the third word and the whole interpretation goes the wrong way with no route back.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Concept-driven</span>
+          <h4>Top-down processing</h4>
+          <p>The listener uses schema, or background knowledge, to predict and interpret what is coming.</p>
+          <ul class="tight">
+            <li><strong>Content schema:</strong> knowledge of the topic. At a bank, expect "deposit" and "account".</li>
+            <li><strong>Formal schema:</strong> knowledge of the text type. A fairy tale starts with "Once upon a time".</li>
+          </ul>
+          <p><strong>Why it matters:</strong> lower-level learners lack the automatic decoding to keep up, so the teacher should activate top-down knowledge before the listening starts.</p>
+        </div>
+      </div>
+      <div class="links"><button class="btn" data-open="m1">Read the full article</button></div>
+      <p class="src">Field (2004); Nunan (2002); Rost (2011)</p>
+    </div>
+
+    <div class="block">
+      <h3>We listen for different reasons</h3>
+      <p class="muted" style="max-width:70ch">Richards separates message-oriented from person-oriented listening. Most textbook exercises train only the first.</p>
+      <div class="g2" style="margin-top:20px">
+        <div class="card">
+          <span class="tag">To get things done</span>
+          <h4>Transactional listening</h4>
+          <p>Lectures, directions, ordering food. The goal is information, so accuracy and detail matter and the key strategy is extracting specific facts ("What time does the train leave?").</p>
+        </div>
+        <div class="card">
+          <span class="tag">To build relationships</span>
+          <h4>Interactional listening</h4>
+          <p>Greetings, small talk, complaining about the weather. The goal is rapport, so the key strategy is back-channelling ("Uh-huh", "Really?") and the language is often vague. Assess it on how appropriate the response is, not on accuracy.</p>
+        </div>
+      </div>
+      <div class="links"><button class="btn" data-open="m3">Read the full article</button></div>
+      <p class="src">Richards (2008); Brown &amp; Yule (1983)</p>
+    </div>
+
+    <div class="block">
+      <h3>Good listeners manage their own listening</h3>
+      <p class="muted" style="max-width:70ch">Metacognitive awareness, or "thinking about thinking", separates skilled from less skilled listeners more reliably than vocabulary size does.</p>
+      <div class="g3" style="margin-top:20px">
+        <div class="stage">
+          <div class="when">Before: plan</div>
+          <p>Set a goal, call up what you already know about the topic, and predict how the talk will be organised. Preparing in advance frees working memory for the listening itself.</p>
+        </div>
+        <div class="stage">
+          <div class="when">During: monitor</div>
+          <p>Check comprehension as it happens. Notice when meaning breaks down, name the cause (an unknown word, speed, accent) and repair it by inferring or refocusing attention.</p>
+        </div>
+        <div class="stage">
+          <div class="when">After: evaluate</div>
+          <p>Look back at which strategies worked, where understanding failed, and what to change next time. This is where metalinguistic awareness consolidates.</p>
+        </div>
+      </div>
+      <div class="links"><button class="btn" data-open="m5">Read: metacognition and the MALQ</button></div>
+      <p class="src">Vandergrift et al. (2006); Goh (2008)</p>
+    </div>
+
+    <div class="block">
+      <h3>Anxiety narrows what gets through</h3>
+      <div class="cols-text" style="margin-top:12px">
+        <div>
+          <p>Krashen's affective filter hypothesis holds that anxiety, low motivation and low self-confidence act as a barrier: when the filter is high, comprehensible input does not reach the learner's acquisition system, however accessible the language is.</p>
+          <p>MacIntyre and Gardner (1994) later showed that language anxiety interferes at every stage: taking in input, processing it, and producing output. Anxious learners spend working memory on worry instead of on decoding and meaning.</p>
+          <p>The practical response is to lower the stakes of listening tasks. See the low-stakes protocol in the classroom section.</p>
+          <p class="src">Krashen (1982); MacIntyre &amp; Gardner (1994)</p>
+        </div>
+        <div class="chart">
+          <h4>Illustrative model: anxiety against listening performance</h4>
+          <div class="readout"><span id="anxLabel">Medium anxiety (50%)</span><strong id="anxPerf">72%</strong></div>
+          <div class="fig"><svg id="anxSvg" role="img" aria-label="Curve showing listening performance falling as anxiety rises, slowly at first, then steeply above about 40 percent"></svg></div>
+          <label for="anxiety" class="small">Move to set learner anxiety</label>
+          <input type="range" id="anxiety" min="0" max="100" value="50">
+          <p class="small" style="margin:4px 0 0">A teaching illustration of the hypothesis, not measured data.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CLASSROOM -->
+<section class="band alt" id="classroom">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>In the classroom</h2>
+      <p class="lede">Move away from "press play, answer the questions". Wrap every recording in preparation and follow-up, keep the text real, and keep the stakes low.</p>
+    </div>
+
+    <div class="block">
+      <h3>A listening lesson in three stages</h3>
+      <div class="g3" style="margin-top:16px">
+        <div class="card stage">
+          <div class="when">Before listening</div>
+          <h4>Activate schema</h4>
+          <p>The most important and most neglected stage. Show a picture or a cluster of keywords, brainstorm vocabulary, and ask learners to predict three words they expect to hear. This primes top-down processing and lowers the load during listening.</p>
+        </div>
+        <div class="card stage">
+          <div class="when">While listening</div>
+          <h4>Listen for a purpose</h4>
+          <p>Focus on meaning, not form. Learners draw a route on a map (information transfer) or tell a partner who has not heard the recording (information gap). Check that the task worked: did they find the place on the map?</p>
+        </div>
+        <div class="card stage">
+          <div class="when">After listening</div>
+          <h4>Focus on language</h4>
+          <p>Only now look at form. Give a transcript with function words removed (articles, prepositions, auxiliaries) so learners attend to weak forms and linking. Then read along, mine the text for useful phrases, and shadow it.</p>
+        </div>
+      </div>
+      <div class="links"><button class="btn" data-open="m4">Read: the task-based listening cycle</button></div>
+      <p class="src">Nunan (2004); Vandergrift (2007); Willis (1996)</p>
+    </div>
+
+    <div class="block">
+      <h3>Three classroom protocols</h3>
+      <div class="g3" style="margin-top:16px">
+        <div class="card">
+          <span class="tag fix">Materials</span>
+          <h4>Simplify the task, not the text</h4>
+          <p>Studio audio with no hesitation, overlap or noise leaves learners unready for real speech. Keep authentic recordings and make the task easier instead.</p>
+          <div class="q"><strong>Hard:</strong> transcribe the weather report.</div>
+          <div class="q"><strong>Easy:</strong> is it going to rain? Yes or no.</div>
+          <button class="btn" data-open="m2">Read the full article</button>
+          <p class="src">Nunan (1989); Gilmore (2007)</p>
+        </div>
+        <div class="card">
+          <span class="tag assess">Metacognition</span>
+          <h4>Pause and check</h4>
+          <p>Cut the audio into 30-second segments. After each one, pause and ask two questions:</p>
+          <div class="q"><strong>Comprehension:</strong> what is the main point of this segment?</div>
+          <div class="q"><strong>Awareness:</strong> what distracted you? Where did your attention drift?</div>
+          <p>Over time this outside prompt becomes the learner's own habit of self-monitoring.</p>
+          <p class="src">Goh (2008)</p>
+        </div>
+        <div class="card">
+          <span class="tag method">Affect</span>
+          <h4>Low-stakes assessment</h4>
+          <p><strong>Formative first.</strong> Never grade the first listening. Call it diagnostic, so learners spend their attention on understanding rather than on managing nerves.</p>
+          <p><strong>Check together.</strong> Use think-pair-share: learners compare what they heard with a partner before anyone reports to the class. This spreads the risk and shows that different interpretations are normal.</p>
+          <p class="src">MacIntyre &amp; Gardner (1994)</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LABS -->
+<section class="band" id="labs">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Practice labs</h2>
+      <p class="lede">Three labs that follow the listening cycle. The dual-track player runs a whole lesson: meaning first, then language. The other two are decoding exercises for the after-listening stage.</p>
+    </div>
+
+    <div class="lab" id="dual" style="margin-bottom:24px">
+      <div class="dualtop">
+        <div>
+          <span class="tag method">Lab 1</span>
+          <h3>Dual-track player</h3>
+          <p class="muted" style="margin:0">Lesson: Sheldon's valedictorian speech. In Monitor mode the seek bar is locked and the class listens for meaning. Answer all three questions correctly to unlock Microscope mode, where each highlighted phrase jumps the audio to that moment.</p>
+        </div>
+        <div>
+          <div class="modes" role="group" aria-label="Lesson mode">
+            <button id="modeMon" aria-pressed="true">Monitor</button>
+            <button id="modeMic" aria-pressed="false" disabled>Microscope</button>
+          </div>
+          <div class="lockline" id="lockLine">Microscope opens after the comprehension check.</div>
+        </div>
+      </div>
+
+      <div class="dual">
+        <div class="deck">
+          <div class="fig"><svg id="dualSvg" aria-hidden="true"></svg></div>
+          <audio id="dualAudio" preload="metadata">
+            <source src="https://www.dropbox.com/scl/fi/2itgtfvv9yxsyu676xbp0/Sheldon-s-Graduation-Speech.mp3?rlkey=i9fyyfbtdfds7jenlufyd8z8j&amp;st=q3vtwis7&amp;dl=1" type="audio/mpeg">
+          </audio>
+          <button class="playbtn" id="dualPlay">Play</button>
+          <div class="time"><span id="dualCur">0:00</span><span id="dualDur">–:––</span></div>
+          <label for="dualSeek" class="small" style="margin-bottom:-8px">Seek bar</label>
+          <input type="range" id="dualSeek" min="0" max="100" value="0" step="0.1" disabled>
+          <div class="status" id="dualStatus">Seek bar locked: focus on meaning</div>
+          <div class="fallback" id="dualFallback">
+            <p style="margin-bottom:6px">The recording could not load here. <a href="https://www.dropbox.com/scl/fi/2itgtfvv9yxsyu676xbp0/Sheldon-s-Graduation-Speech.mp3?rlkey=i9fyyfbtdfds7jenlufyd8z8j&amp;st=q3vtwis7&amp;dl=0" target="_blank" rel="noopener">Open it on Dropbox</a>, or load a copy from your computer:</p>
+            <label for="dualFile">Choose the MP3 file</label><br>
+            <input type="file" id="dualFile" accept="audio/*">
+          </div>
+        </div>
+
+        <div>
+          <div id="trackA">
+            <h4 style="color:var(--coral)">Track A: the monitor</h4>
+            <p class="muted">Listen to Sheldon. Notice who he is really talking to, and what advice he gives.</p>
+            <form id="quiz">
+              <fieldset class="qz"><legend>1. How does Sheldon deal with stage fright?</legend>
+                <label><input type="radio" name="q1" value="0"> He closes his eyes.</label>
+                <label><input type="radio" name="q1" value="1"> He focuses on just one person.</label>
+                <label><input type="radio" name="q1" value="0"> He imagines the crowd in their underwear.</label>
+              </fieldset>
+              <fieldset class="qz"><legend>2. Who is the real target of the speech?</legend>
+                <label><input type="radio" name="q2" value="0"> The teachers.</label>
+                <label><input type="radio" name="q2" value="1"> His twin sister, Missy.</label>
+                <label><input type="radio" name="q2" value="0"> The principal.</label>
+              </fieldset>
+              <fieldset class="qz"><legend>3. What is his advice about being scared?</legend>
+                <label><input type="radio" name="q3" value="0"> Avoid scary things.</label>
+                <label><input type="radio" name="q3" value="1"> Admit it, but do it anyway.</label>
+              </fieldset>
+              <button class="btn solid" type="submit">Check answers</button>
+              <div class="fb" id="quizFb" aria-live="polite"></div>
+            </form>
+          </div>
+
+          <div id="trackB" hidden>
+            <h4 style="color:var(--blue-ink)">Track B: the microscope</h4>
+            <p class="muted">Select a highlighted phrase to hear it again and see the language note.</p>
+            <p class="tline">"I'm not very comfortable speaking in front of crowds, but there's a technique to reduce <button class="hot" data-a="0">stage fright</button>…"</p>
+            <p class="tline">"If it <button class="hot" data-a="1">weren't for this person</button>, I wouldn't be here right now."</p>
+            <p class="tline">"<button class="hot" data-a="2">Missy, this is for you.</button> Change can be scary… but like you said, it's okay to be scared. We just have to do it anyway."</p>
+            <p class="tline">"Missy, I wish I could give you advice about middle school, but <button class="hot" data-a="3">I was so smart I skipped it.</button>"</p>
+            <div class="acard" id="acard" hidden aria-live="polite">
+              <h4 id="aTitle"></h4>
+              <p id="aDesc" style="margin:0"></p>
+              <button class="btn" id="aLink" style="margin-top:12px" hidden>Read: interactional vs. transactional listening</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="lab">
+        <span class="tag fix">Lab 2</span>
+        <h3>The Ear Witness</h3>
+        <p class="muted">Play the recording, then reveal the blacked-out words one at a time. How different do they sound from their dictionary form?</p>
+        <div class="player">
+          <audio id="tape" controls preload="metadata">
+            <source src="https://www.dropbox.com/scl/fi/a56vd4g9ygv0tletc7y3c/NoteGPT_Speech_1765366545773.mp3?rlkey=7e7xthzgs5yeuw3x27wq2cc6l&amp;st=takfm5ef&amp;dl=1" type="audio/mpeg">
+          </audio>
+          <div class="fallback" id="tapeFallback">
+            <p style="margin-bottom:6px">The recording could not load here. <a href="https://www.dropbox.com/scl/fi/a56vd4g9ygv0tletc7y3c/NoteGPT_Speech_1765366545773.mp3?rlkey=7e7xthzgs5yeuw3x27wq2cc6l&amp;st=takfm5ef&amp;dl=0" target="_blank" rel="noopener">Open it on Dropbox</a>, or load a copy from your computer:</p>
+            <label for="tapeFile">Choose the MP3 file</label><br>
+            <input type="file" id="tapeFile" accept="audio/*">
+          </div>
+          <span class="small">Tape A: connected speech</span>
+        </div>
+        <div class="paper" id="redacted">
+          The meeting was <button class="red">scheduled</button> for three o'clock, but I wasn't feeling very <button class="red">comfortable</button> with the arrangement. The <button class="red">temperature</button> in the room was unbearable, and the <button class="red">chocolate</button> on the table had begun to melt. I tried to remain <button class="red">interested</button> in what they were saying, but the <button class="red">different</button> voices kept overlapping. Eventually, someone mentioned the word "<button class="red">literature</button>," which caught my attention. The <button class="red">camera</button> in the corner was recording everything, capturing every <button class="red">interesting</button> detail of this strange encounter.
+        </div>
+        <div class="tools"><button class="btn" id="redAll">Reveal all</button><button class="btn" id="redNone">Hide all</button></div>
+        <p class="small" style="margin-top:12px">Listen for dropped syllables: <span class="ipa">/ˈtʃɒklət/</span> for chocolate, <span class="ipa">/ˈkʌmftəbl/</span> for comfortable, <span class="ipa">/ˈɪntrəstɪŋ/</span> for interesting.</p>
+      </div>
+
+      <div class="lab">
+        <span class="tag fix">Lab 3</span>
+        <h3>The Decoder</h3>
+        <p class="muted">Tap a blurred word to see it clearly, with the process that changed its sound.</p>
+        <div class="paper" id="decoder">
+          "So, I was <button class="blur" data-tip="Reduction: going to → /gənə/">gonna</button> tell you about this thing I heard. You know, I <button class="blur" data-tip="Reduction: want to → /wɒnə/">wanna</button> make sure you understand it properly. We <button class="blur" data-tip="Reduction: should have → /ʃʊdə/">shoulda</button> discussed this earlier, but I <button class="blur" data-tip="Contraction: did not → /dɪdnt/">didn't</button> get a chance. They're <button class="blur" data-tip="Elision: the /t/ drops before a consonant → /dʒəs/">just</button> trying to figure out what we <button class="blur" data-tip="Reduction: could have → /kʊdə/">coulda</button> done differently. I mean, you <button class="blur" data-tip="Reduction: have got to → /gɒtə/">gotta</button> admit it's a tough situation. But <button class="blur" data-tip="Assimilation: /t/ becomes /p/ before /b/ → /ðæp bʊk/">that book</button> we read last week <button class="blur" data-tip="Reduction: would have → /wʊdə/">woulda</button> helped us prepare better."
+        </div>
+        <div class="note" id="decNote" aria-live="polite">Select a blurred word to see what happened to it.</div>
+        <div class="tools"><button class="btn" id="blurAll">Reveal all</button><button class="btn" id="blurNone">Blur all</button></div>
+      </div>
+    </div>
+
+    <div class="key" aria-label="Connected speech processes">
+      <div><h4>Schwa</h4>Unstressed vowels shrink to <span class="ipa">/ə/</span>, the most common sound in English.</div>
+      <div><h4>Weak forms</h4>Function words lose their full vowel: "to" becomes <span class="ipa">/tə/</span>.</div>
+      <div><h4>Elision</h4>Sounds and syllables disappear: "chocolate" loses a syllable.</div>
+      <div><h4>Assimilation</h4>A sound changes to match its neighbour: "that book".</div>
+      <div><h4>Linking</h4>Word boundaries blur as one word runs into the next.</div>
+    </div>
+    <div class="links" style="margin-top:20px"><button class="btn" data-open="m6">Read: the schwa and reduction</button></div>
+    <p class="src">Rost (2011); Cauldwell (2013)</p>
+  </div>
+</section>
+
+<!-- FINDER -->
+<section class="band alt" id="finder">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Material finder</h2>
+      <p class="lede">Set your class's level, what you want them to listen for, and how authentic the audio should be.</p>
+    </div>
+    <div class="finder">
+      <div class="card">
+        <div class="ctrl">
+          <div class="row"><label for="prof">Proficiency level</label><output id="profOut">B1</output></div>
+          <input type="range" id="prof" min="0" max="5" value="2" step="1">
+          <div class="ticks"><span>A1</span><span>A2</span><span>B1</span><span>B2</span><span>C1</span><span>C2</span></div>
+        </div>
+        <div class="ctrl">
+          <div class="row"><label for="focus">Focus</label><output id="focusOut">Main ideas</output></div>
+          <input type="range" id="focus" min="0" max="3" value="1" step="1">
+          <div class="ticks"><span>Gist</span><span>Main ideas</span><span>Details</span><span>Decoding</span></div>
+        </div>
+        <div class="ctrl" style="margin-bottom:0">
+          <div class="row"><label for="mat">Material type</label><output id="matOut">Semi-scripted</output></div>
+          <input type="range" id="mat" min="0" max="3" value="1" step="1">
+          <div class="ticks"><span>Scripted</span><span>Semi-scripted</span><span>Natural</span><span>Authentic</span></div>
+        </div>
+      </div>
+      <div class="result" aria-live="polite">
+        <div class="k" id="recKey">Recommended for B1, main ideas, semi-scripted</div>
+        <p id="rec">Graded podcasts with clear delivery and controlled vocabulary, such as ESL Pod or BBC 6 Minute English.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHIVE -->
+<section class="band" id="archive">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Archive</h2>
+      <p class="lede">Full articles behind each section, drawn from the foundational texts of David Nunan, Jack C. Richards and Michael Rost.</p>
+    </div>
+    <div class="chips" role="group" aria-label="Filter articles">
+      <button class="chip" data-f="all" aria-pressed="true">All articles</button>
+      <button class="chip" data-f="theory" aria-pressed="false">Cognitive theory</button>
+      <button class="chip" data-f="method" aria-pressed="false">Methodology</button>
+      <button class="chip" data-f="fix" aria-pressed="false">Troubleshooting</button>
+      <button class="chip" data-f="assess" aria-pressed="false">Assessment</button>
+    </div>
+    <div class="arts">
+      <button class="art" data-cat="theory" data-open="m1"><span class="tag">Cognitive science</span><h3>Bottom-up vs. top-down processing</h3><p>The two-way nature of listening, the garden path effect, and the role of schema theory.</p><span class="src">Nunan (2002); Rost (2011)</span></button>
+      <button class="art" data-cat="fix" data-open="m2"><span class="tag fix">Material design</span><h3>The sanitization trap</h3><p>Why "perfect" textbook audio fails learners, and Nunan's case for simplifying the task, not the text.</p><span class="src">Nunan (1989); Gilmore (2007)</span></button>
+      <button class="art" data-cat="theory" data-open="m3"><span class="tag">Taxonomy</span><h3>Interactional vs. transactional listening</h3><p>Richards' distinction between message-oriented and person-oriented speech, and what it means for assessment.</p><span class="src">Richards (2008)</span></button>
+      <button class="art" data-cat="method" data-open="m4"><span class="tag method">Framework</span><h3>The task-based listening cycle</h3><p>Beyond play, check, repeat: a structured pre-task, task and post-task method.</p><span class="src">Nunan (2004)</span></button>
+      <button class="art" data-cat="assess" data-open="m5"><span class="tag assess">Assessment</span><h3>Metacognition and the MALQ</h3><p>Why thinking about thinking predicts L2 listening success, and how to measure it.</p><span class="src">Goh (2008); Vandergrift et al. (2006)</span></button>
+      <button class="art" data-cat="fix" data-open="m6"><span class="tag fix">Phonology</span><h3>The schwa and reduction</h3><p>Decoding stress-timed English: why students cannot hear function words, and how to teach the "invisible" sounds.</p><span class="src">Rost (2011)</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- REFERENCES -->
+<section class="band alt" id="references">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>References</h2>
+      <p class="lede">Every source cited on this site, in APA style. Copy one, or the whole list.</p>
+      <div><button class="btn solid" id="copyAll">Copy all references</button></div>
+    </div>
+    <ul class="refs" id="refs"></ul>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p><strong>The Listening Lab</strong>, a resource for teachers of L2 listening. It brings together three earlier projects: The Ear Witness, The Anatomy of a Listener and Listenpedia.</p>
+  </div>
+</footer>
+
+<!-- ARTICLES -->
+<dialog id="m1" aria-labelledby="m1t">
+  <div class="dhead"><span class="tag">Cognitive framework</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m1t">Bottom-up vs. top-down processing</h2>
+    <div class="abstract"><strong>Abstract.</strong> Listening is not the passive reception of sound; it is the active construction of meaning. This article explains the two-way model of processing, why learners fail when they rely only on decoding (bottom-up), and how teachers can activate background knowledge (top-down) to compensate.</div>
+    <h3>The "bucket" theory vs. the constructivist view</h3>
+    <p>Listening was long treated as a passive skill: the "bucket theory", in which words are poured into the ear. Nunan (2002) and Rost (2011) reject this. They describe listening as an active process in which the brain combines two streams of information.</p>
+    <h3>1. Bottom-up processing (data-driven)</h3>
+    <p>This is the processing of the incoming acoustic signal. The listener builds meaning from the smallest unit upward:</p>
+    <ul class="tight">
+      <li><strong>Phonemic level:</strong> identifying distinct sounds (/p/ vs. /b/).</li>
+      <li><strong>Lexical level:</strong> identifying word boundaries and accessing the mental dictionary.</li>
+      <li><strong>Syntactic level:</strong> parsing the grammar. Who is the subject? Who is the object?</li>
+    </ul>
+    <p><strong>The failure mode.</strong> Rost describes the garden path effect. A learner who relies entirely on bottom-up processing works linearly. If they mishear the third word, their whole mental model collapses and they cannot recover: they have been led down the garden path of a wrong interpretation.</p>
+    <h3>2. Top-down processing (concept-driven)</h3>
+    <p>This is the use of schema, or background knowledge, to interpret the signal. The listener predicts what they are about to hear.</p>
+    <ul class="tight">
+      <li><strong>Content schema:</strong> knowledge of the topic. "I am at a bank, so I expect words like money, deposit, account."</li>
+      <li><strong>Formal schema:</strong> knowledge of the discourse structure. "This is a fairy tale, so it will start with Once upon a time."</li>
+    </ul>
+    <h3>The pedagogical imperative</h3>
+    <p>Nunan argues that lower-level learners lack the automaticity to process bottom-up efficiently: decoding sounds uses up their processing capacity. The teacher therefore needs to activate top-down processing before the listening task begins.</p>
+    <div class="idea">Comprehension does not wait for every word to be heard. Listeners form a working idea of the meaning and use it to make sense of the sounds that follow.<span>Key idea, after Rost (2011)</span></div>
+    <p class="src">Primary references: Nunan (2002); Rost (2011).</p>
+  </div>
+</dialog>
+
+<dialog id="m2" aria-labelledby="m2t">
+  <div class="dhead"><span class="tag fix">Material design</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m2t">The sanitization trap: authenticity</h2>
+    <div class="abstract"><strong>Abstract.</strong> A critique of "textbook English". Nunan argues that using only studio-recorded, slow audio creates a sanitized learning environment that fails to prepare students for the messy reality of authentic communication.</div>
+    <h3>The reality gap</h3>
+    <p>Standard ELT textbooks use what Nunan calls contrived texts: scripted, recorded by actors in soundproof booths, and stripped of natural discourse markers. This seems helpful for beginners, but it creates a false sense of security.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Feature</th><th>Sanitized (textbook)</th><th>Authentic (real world)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Disfluency</strong></td><td>None. Perfect fluency.</td><td>Hesitations, false starts, "umm" and "err".</td></tr>
+        <tr><td><strong>Overlap</strong></td><td>Turn-taking is perfect.</td><td>Speakers interrupt and talk over each other.</td></tr>
+        <tr><td><strong>Noise</strong></td><td>No background noise.</td><td>Traffic, wind, other conversations.</td></tr>
+        <tr><td><strong>Redundancy</strong></td><td>Low. Every word matters.</td><td>High. Speakers repeat themselves often.</td></tr>
+      </tbody>
+    </table></div>
+    <h3>The pedagogy of difficulty</h3>
+    <p>Teachers often avoid authentic materials because they fear they are too hard. Nunan answers with a key principle: <strong>simplify the task, not the text.</strong></p>
+    <p>With a fast, complex authentic recording such as a BBC weather report, do not slow it down. Make the task easier instead:</p>
+    <ul class="tight">
+      <li><strong>Hard task:</strong> "Transcribe the weather report."</li>
+      <li><strong>Easy task:</strong> "Is it going to rain? Yes or no."</li>
+    </ul>
+    <p>Keeping the text authentic lets students get used to the rhythm and noise of real English, even when they understand only a small part of the words.</p>
+    <p class="src">Primary references: Nunan (1989); Gilmore (2007).</p>
+  </div>
+</dialog>
+
+<dialog id="m3" aria-labelledby="m3t">
+  <div class="dhead"><span class="tag">Richards' taxonomy</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m3t">Interactional vs. transactional listening</h2>
+    <div class="abstract"><strong>Abstract.</strong> Jack C. Richards challenges the view of listening as a single skill. He separates message-oriented (transactional) from person-oriented (interactional) speech, and argues that most classrooms neglect the second.</div>
+    <h3>Two functions of listening</h3>
+    <p>Richards (2008) observes that we listen for different reasons. The strategies used to buy a train ticket are fundamentally different from those used to chat with a friend.</p>
+    <h3>1. Transactional listening: the business mode</h3>
+    <p><strong>Primary goal:</strong> to get something done or to transfer information.</p>
+    <ul class="tight">
+      <li><strong>Examples:</strong> listening to a lecture, following directions, ordering food.</li>
+      <li><strong>Focus:</strong> accuracy and detail.</li>
+      <li><strong>Key strategy:</strong> extracting specific data points.</li>
+      <li><strong>Classroom bias:</strong> most textbook listening exercises are transactional ("What time does the train leave?").</li>
+    </ul>
+    <h3>2. Interactional listening: the social mode</h3>
+    <p><strong>Primary goal:</strong> to build and maintain social relationships.</p>
+    <ul class="tight">
+      <li><strong>Examples:</strong> greetings, small talk, complaining about the weather.</li>
+      <li><strong>Focus:</strong> empathy, rapport and saving face.</li>
+      <li><strong>Key strategy:</strong> back-channelling ("Uh-huh", "Really?", "No way!").</li>
+      <li><strong>Feature:</strong> often vague ("It was sort of… you know…").</li>
+    </ul>
+    <div class="idea">In interactional talk the purpose is social. The listener's job is to show understanding and interest, so a fitting response matters more than precise comprehension.<span>Key idea, after Richards (2008)</span></div>
+    <h3>Assessment implications</h3>
+    <p>Richards warns against applying transactional standards to interactional tasks. Correcting a student's grammar during small talk interrupts the social flow and makes the task fail. Assess interactional listening on the <strong>appropriateness of the response</strong>, not on linguistic accuracy.</p>
+    <p class="src">Primary references: Richards (2008); Brown &amp; Yule (1983).</p>
+  </div>
+</dialog>
+
+<dialog id="m4" aria-labelledby="m4t">
+  <div class="dhead"><span class="tag method">Methodology</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m4t">The task-based listening cycle</h2>
+    <div class="abstract"><strong>Abstract.</strong> Moving away from "press play, answer questions". Nunan sets out a three-stage framework that manages the learner's cognitive load: pre-task, task and post-task.</div>
+    <h3>Stage 1: pre-task (schema activation)</h3>
+    <p>The most critical and most neglected stage. Its job is to build the scaffolding before the listening begins.</p>
+    <ul class="tight">
+      <li>Look at pictures related to the topic.</li>
+      <li>Brainstorm vocabulary.</li>
+      <li>Predict what the speakers might say.</li>
+      <li><strong>Theory:</strong> this activates top-down processing and primes learners to hear specific words.</li>
+    </ul>
+    <h3>Stage 2: the task (communicative purpose)</h3>
+    <p>The student listens with a purpose. The focus here is on <strong>meaning</strong>, not form.</p>
+    <ul class="tight">
+      <li><strong>Information transfer:</strong> listen and draw a route on a map.</li>
+      <li><strong>Information gap:</strong> student A listens and tells student B, who has not heard it.</li>
+      <li><strong>Validation:</strong> the teacher checks whether the task succeeded. Did you find the treasure on the map?</li>
+    </ul>
+    <h3>Stage 3: post-task (language focus)</h3>
+    <p>Only after the meaning has been extracted does the class look at grammar and vocabulary. This is where acquisition happens.</p>
+    <ul class="tight">
+      <li>Read the transcript while listening.</li>
+      <li>Mine the text for useful phrases: "Look at how he disagreed politely here."</li>
+      <li>Drills and shadowing.</li>
+    </ul>
+    <p class="src">Primary references: Nunan (2004); Willis (1996).</p>
+  </div>
+</dialog>
+
+<dialog id="m5" aria-labelledby="m5t">
+  <div class="dhead"><span class="tag assess">Assessment strategy</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m5t">Metacognition and the MALQ</h2>
+    <div class="abstract"><strong>Abstract.</strong> Research suggests that what separates skilled from less skilled listeners is not mainly vocabulary size but metacognitive awareness. This article looks at how to teach students to plan, monitor and evaluate their own listening, and how to measure it.</div>
+    <h3>What is metacognition?</h3>
+    <p>Put simply, it is thinking about thinking. In listening, it is the learner's ability to direct their own cognitive processes.</p>
+    <h3>The questions a skilled listener asks</h3>
+    <ul class="tight">
+      <li><strong>Planning:</strong> "What is my goal? What do I already know about this topic? What words should I listen for?"</li>
+      <li><strong>Monitoring:</strong> "Does this make sense? Am I lost? If I am, how do I get back on track?"</li>
+      <li><strong>Evaluating:</strong> "Why did I misunderstand that part? Was it speed? Was it a new word?"</li>
+    </ul>
+    <h3>The MALQ</h3>
+    <p>The Metacognitive Awareness Listening Questionnaire (Vandergrift et al., 2006) is a validated instrument for diagnosing listening strategies. It measures five factors:</p>
+    <ul class="tight">
+      <li><strong>Problem solving:</strong> "When I guess the meaning of a word, I check that it makes sense in context."</li>
+      <li><strong>Planning and evaluation:</strong> "I have a plan for how I am going to listen."</li>
+      <li><strong>Mental translation:</strong> "I translate key words in my head." Heavy reliance on this marks a weaker listener.</li>
+      <li><strong>Person knowledge:</strong> "I find listening in English difficult." This captures confidence and anxiety.</li>
+      <li><strong>Directed attention:</strong> "I try to get back on track when I lose focus."</li>
+    </ul>
+    <h3>Classroom application: the listening log</h3>
+    <p>Alongside comprehension quizzes, ask students to keep a listening log and assess that too. A useful entry looks like this: <em>"I stopped understanding at 2:00 because the speaker started mumbling. Next time I will listen for the stressed words."</em></p>
+    <p class="src">Primary references: Vandergrift et al. (2006); Goh (2008).</p>
+  </div>
+</dialog>
+
+<dialog id="m6" aria-labelledby="m6t">
+  <div class="dhead"><span class="tag fix">Phonology</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m6t">The schwa /ə/ and phonological reduction</h2>
+    <div class="abstract"><strong>Abstract.</strong> For many learners the greatest barrier to bottom-up processing is the stress-timed rhythm of English. This article explains the schwa, weak forms, and why students so often say the speaker is "eating the words".</div>
+    <h3>Stress-timed vs. syllable-timed rhythm</h3>
+    <p>Languages such as Turkish, Spanish and French are usually described as <strong>syllable-timed</strong>: each syllable gets roughly equal time (da-da-da-da).</p>
+    <p>English is described as <strong>stress-timed</strong>: it tends to keep a regular beat between stressed syllables. To keep that rhythm, the unstressed syllables in between are squeezed, shortened or dropped (DA… da-da… DA).</p>
+    <h3>The invisible vowel</h3>
+    <p>The schwa is the most common sound in English, yet no letter of its own spells it. It is the sound of an unstressed vowel, like the "a" in "about" or the "er" in "teacher".</p>
+    <h3>Weak forms</h3>
+    <p>Because of stress timing, function words (prepositions, auxiliaries, articles) are usually reduced to their weak forms.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Word</th><th>Strong form (what students expect)</th><th>Weak form (what they hear)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>and</strong></td><td class="ipa">/ænd/</td><td><span class="ipa">/ən/</span> "fish 'n' chips"</td></tr>
+        <tr><td><strong>for</strong></td><td class="ipa">/fɔː/</td><td><span class="ipa">/fə/</span> "wait fə me"</td></tr>
+        <tr><td><strong>to</strong></td><td class="ipa">/tuː/</td><td><span class="ipa">/tə/</span> "go tə bed"</td></tr>
+        <tr><td><strong>can</strong></td><td class="ipa">/kæn/</td><td><span class="ipa">/kən/</span> "I kən do it"</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Teaching implication</h3>
+    <p>Rost suggests that teaching words one by one is not enough; teachers must teach <strong>connected speech</strong>. A student listening for <span class="ipa">/tuː/</span> will rarely hear it in natural speech. They need to be trained to recognise <span class="ipa">/tə/</span>.</p>
+    <p class="src">Primary references: Rost (2011); Cauldwell (2013).</p>
+  </div>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+
+/* hero waveform */
+const ws=$('#waveSvg');
+const drawWave=()=>{
+  const W=ws.clientWidth,H=ws.clientHeight; if(!W||!H) return;
+  const n=Math.max(40,Math.floor(W/6)), bw=W/n, mid=H/2;
+  // six word slots; gaps only between the three heard chunks (after slot 3 and 5)
+  const syl=[[0,.95],[1,.55],[2,.6],[3,1],[4,.5],[5,.9]];
+  let seed=7; const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  let out='';
+  for(let i=0;i<n;i++){
+    const x=i/n*6; let a=0;
+    for(const [k,amp] of syl){const c=k+.5,d=(x-c)/.42;a=Math.max(a,amp*Math.exp(-(d*d)))}
+    const gap=[3,5].some(g=>Math.abs(x-g)<.12); if(gap)a*=.08;
+    const h=Math.max(2,a*(H/2-6)*(.55+.45*rnd()));
+    out+=`<rect x="${(i*bw+bw*.18).toFixed(1)}" y="${(mid-h).toFixed(1)}" width="${(bw*.64).toFixed(1)}" height="${(2*h).toFixed(1)}" rx="${Math.min(2,bw*.3).toFixed(1)}" fill="var(--blue-ink)" opacity="${gap?.35:.9}"/>`;
+  }
+  out+=`<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--line)"/>`;
+  ws.innerHTML=out;
+};
+const waveRO=new ResizeObserver(drawWave); waveRO.observe(ws);
+
+/* anxiety chart */
+const perf=[95,94,92,88,82,72,58,42,28,18,12];
+const at=v=>{const i=Math.min(9,Math.floor(v/10)),t=(v-i*10)/10;return perf[i]+(perf[i+1]-perf[i])*t};
+const as=$('#anxSvg'), ar=$('#anxiety');
+const drawAnx=()=>{
+  const W=as.clientWidth,H=as.clientHeight; if(!W||!H) return;
+  const m={l:44,r:16,t:14,b:40}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const X=v=>m.l+v/100*iw, Y=p=>m.t+(1-p/100)*ih;
+  const narrow=W<520; let g='';
+  for(const p of [0,25,50,75,100]) g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/><text x="${m.l-8}" y="${Y(p)+5}" text-anchor="end">${p}</text>`;
+  for(const v of (narrow?[0,50,100]:[0,20,40,60,80,100])) g+=`<text x="${X(v)}" y="${H-m.b+22}" text-anchor="middle">${v}</text>`;
+  g+=`<text x="${m.l+iw/2}" y="${H-4}" text-anchor="middle">Anxiety (%)</text>`;
+  let d=''; for(let v=0;v<=100;v+=2) d+=(v?'L':'M')+X(v).toFixed(1)+','+Y(at(v)).toFixed(1);
+  g+=`<path d="${d}L${X(100)},${Y(0)}L${X(0)},${Y(0)}Z" fill="var(--blue-ink)" opacity=".12"/><path d="${d}" fill="none" stroke="var(--blue-ink)" stroke-width="3"/>`;
+  const v=+ar.value,p=at(v);
+  g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${Y(p)}" y2="${Y(0)}" stroke="var(--coral)" stroke-dasharray="4 4"/><circle cx="${X(v)}" cy="${Y(p)}" r="8" fill="var(--coral)" stroke="var(--bg)" stroke-width="3"/>`;
+  g+=`<text x="${m.l+6}" y="${m.t+4}" dominant-baseline="hanging">Performance (%)</text>`;
+  as.innerHTML=g;
+};
+const anxRO=new ResizeObserver(drawAnx); anxRO.observe(as);
+const updAnx=()=>{const v=+ar.value,lvl=v>66?'High':v>33?'Medium':'Low';$('#anxLabel').textContent=`${lvl} anxiety (${v}%)`;$('#anxPerf').textContent=Math.round(at(v))+'%';drawAnx()};
+ar.addEventListener('input',updAnx); updAnx();
+
+/* audio with fallback to a local file */
+const withFallback=(au,box,file)=>{
+  const show=()=>box.classList.add('on');
+  au.querySelector('source').addEventListener('error',show);
+  au.addEventListener('error',show);
+  setTimeout(()=>{if(au.networkState===3)show()},2500);
+  file.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;au.src=URL.createObjectURL(f);au.load()});
+  return show;
+};
+
+/* ear witness */
+const tape=$('#tape');
+withFallback(tape,$('#tapeFallback'),$('#tapeFile'));
+$$('.red').forEach(b=>{b.setAttribute('aria-label','Hidden word, select to reveal');b.addEventListener('click',()=>{const o=b.classList.toggle('open');b.setAttribute('aria-label',o?b.textContent:'Hidden word, select to reveal')})});
+$('#redAll').addEventListener('click',()=>$$('.red').forEach(b=>{b.classList.add('open');b.setAttribute('aria-label',b.textContent)}));
+$('#redNone').addEventListener('click',()=>$$('.red').forEach(b=>{b.classList.remove('open');b.setAttribute('aria-label','Hidden word, select to reveal')}));
+
+/* dual-track player */
+const da=$('#dualAudio'), dPlay=$('#dualPlay'), dSeek=$('#dualSeek'), dSt=$('#dualStatus'), dSvg=$('#dualSvg');
+const showDualFb=withFallback(da,$('#dualFallback'),$('#dualFile'));
+const NOTES=[
+ {t:4.108692,title:'Vocabulary: stage fright',desc:'A fixed term for nerves before performing. The contrast is the point: a genius with a very ordinary fear.'},
+ {t:9.789898,title:'Grammar: "If it weren\'t for…"',desc:'A second conditional used as a fixed phrase to give someone credit. "If it weren\'t for this person, I wouldn\'t be here" means this person is the reason I am here now. Both halves describe the present, so it is an unreal present, not a third conditional.'},
+ {t:18.395427,title:'Pragmatics: the shift',desc:'He stops addressing the crowd and speaks directly to one person. The talk moves from public and transactional to private and interactional.',link:'m3'},
+ {t:41.523032,title:'Tone: the twist',desc:'He ends a warm moment with a boast ("I was so smart I skipped it"). The humour protects his pride while the kindness still lands.'}
+];
+let mode='mon', unlocked=false;
+const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'–:––';
+const drawDual=()=>{
+  const W=dSvg.clientWidth,H=dSvg.clientHeight; if(!W||!H) return;
+  const n=Math.max(30,Math.floor(W/5)), bw=W/n, mid=H/2+8, dur=da.duration, p=isFinite(dur)&&dur>0?da.currentTime/dur:0;
+  let seed=3; const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  let g='';
+  for(let i=0;i<n;i++){
+    const env=.45+.55*Math.abs(Math.sin(i/n*Math.PI*9+1.3))*Math.sin(i/n*Math.PI*.98+.02);
+    const h=Math.max(2,env*(H/2-16)*(.5+.5*rnd()));
+    g+=`<rect x="${(i*bw+bw*.2).toFixed(1)}" y="${(mid-h).toFixed(1)}" width="${(bw*.6).toFixed(1)}" height="${(2*h).toFixed(1)}" rx="1" fill="${i/n<p?'var(--coral)':'var(--blue-ink)'}" opacity="${i/n<p?1:.55}"/>`;
+  }
+  if(mode==='mic'&&isFinite(dur)&&dur>0) NOTES.forEach((a,k)=>{const x=Math.min(W-8,Math.max(8,a.t/dur*W));g+=`<line x1="${x}" x2="${x}" y1="18" y2="${H}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${x}" y="13" text-anchor="middle">${k+1}</text>`});
+  dSvg.innerHTML=g;
+};
+const dualRO=new ResizeObserver(drawDual); dualRO.observe(dSvg);
+const tick=()=>{
+  const d=da.duration;
+  if(isFinite(d)){dSeek.max=d;$('#dualDur').textContent=fmt(d)}
+  dSeek.value=da.currentTime;$('#dualCur').textContent=fmt(da.currentTime);drawDual();
+};
+['timeupdate','loadedmetadata','seeked'].forEach(ev=>da.addEventListener(ev,tick));
+da.addEventListener('play',()=>dPlay.textContent='Pause');
+da.addEventListener('pause',()=>dPlay.textContent='Play');
+da.addEventListener('ended',()=>dPlay.textContent='Play again');
+const play=()=>{const pr=da.play();if(pr&&pr.catch)pr.catch(()=>{dPlay.textContent='Play';if(!da.currentSrc||da.error||da.networkState===3)showDualFb()})};
+dPlay.addEventListener('click',()=>da.paused?play():da.pause());
+dSeek.addEventListener('input',()=>{if(mode==='mic')da.currentTime=+dSeek.value});
+const setMode=m=>{
+  mode=m;
+  $('#modeMon').setAttribute('aria-pressed',m==='mon');$('#modeMic').setAttribute('aria-pressed',m==='mic');
+  $('#trackA').hidden=m!=='mon';$('#trackB').hidden=m!=='mic';
+  dSeek.disabled=m!=='mic';
+  dSt.textContent=m==='mic'?'Seek bar active: select a highlighted phrase':'Seek bar locked: focus on meaning';
+  dSt.classList.toggle('on',m==='mic');drawDual();
+};
+$('#modeMon').addEventListener('click',()=>setMode('mon'));
+$('#modeMic').addEventListener('click',()=>{if(unlocked)setMode('mic')});
+$('#quiz').addEventListener('submit',e=>{
+  e.preventDefault();
+  const fb=$('#quizFb'), ans=['q1','q2','q3'].map(q=>document.querySelector(`input[name=${q}]:checked`));
+  fb.className='fb';
+  if(ans.some(a=>!a)){fb.textContent='Answer all three questions first.';return}
+  const right=ans.filter(a=>a.value==='1').length;
+  if(right===3){
+    unlocked=true;$('#modeMic').disabled=false;$('#lockLine').textContent='Unlocked. Switch between modes freely.';
+    fb.classList.add('good');fb.textContent='Comprehension verified. Microscope mode is open.';
+    setTimeout(()=>setMode('mic'),900);
+  }else{
+    fb.classList.add('bad');fb.textContent=`${right} of 3 correct. Listen again from the start and change your answers.`;
+    da.currentTime=0;play();
+  }
+});
+$$('.hot').forEach(b=>b.addEventListener('click',()=>{
+  const a=NOTES[+b.dataset.a];
+  $$('.hot').forEach(x=>x.classList.toggle('sel',x===b));
+  try{da.currentTime=a.t}catch(e){}
+  if(da.paused)play();
+  $('#aTitle').textContent=a.title;$('#aDesc').textContent=a.desc;
+  const l=$('#aLink');l.hidden=!a.link;l.dataset.open=a.link||'';
+  $('#acard').hidden=false;
+}));
+$('#aLink').addEventListener('click',e=>{const id=e.currentTarget.dataset.open;if(id)document.getElementById(id).showModal()});
+
+/* decoder */
+const note=$('#decNote');
+const showTip=b=>{const [kind,rest]=b.dataset.tip.split(/:(.*)/s);note.innerHTML='';const s=document.createElement('b');s.textContent=b.textContent+'. ';note.append(s,document.createTextNode(kind+':'+rest))};
+$$('.blur').forEach(b=>{
+  b.addEventListener('click',()=>{$$('.blur').forEach(x=>x.classList.remove('sel'));b.classList.add('open','sel');showTip(b)});
+  b.addEventListener('mouseenter',()=>showTip(b));
+});
+$('#blurAll').addEventListener('click',()=>$$('.blur').forEach(b=>b.classList.add('open')));
+$('#blurNone').addEventListener('click',()=>{$$('.blur').forEach(b=>b.classList.remove('open','sel'));note.textContent='Select a blurred word to see what happened to it.'});
+
+/* material finder */
+const P=['A1','A2','B1','B2','C1','C2'], F=['Gist','Main ideas','Details','Decoding'], M=['Scripted','Semi-scripted','Natural','Authentic'];
+const recFor=(p,f,m)=>{
+  if(p<=1) return m<=1?'Graded readers with audio, children\'s stories, or learner podcasts such as English Learning for Curious Minds or VOA Learning English.':'Slow-paced authentic content with visual support: animated films with subtitles, cooking shows, or travel vlogs with clear narration.';
+  if(p<=3){
+    if(f<=1) return m<=1?'Graded podcasts with clear delivery and controlled vocabulary, such as ESL Pod or BBC 6 Minute English.':'TED-Ed videos, news summaries such as BBC News Review, or documentary excerpts of moderate difficulty.';
+    return m>=2?'Interview segments from news programmes, podcast episodes on familiar topics such as This American Life, or educational YouTube channels.':'Dictation with graded materials, focusing on picking out function words in simplified dialogues.';
+  }
+  if(m>=2) return f>=2?'Academic lectures (MIT OpenCourseWare, Stanford), full-length TED Talks, BBC World Service debates, or recorded business meetings and conference talks.':'BBC news clips, The Guardian\'s Audio Long Reads, NPR\'s Up First, or The Economist\'s podcasts.';
+  return 'Transcribed authentic materials with phonetic annotation, focusing on prosody and discourse markers in semi-scripted professional talk.';
+};
+const pr=$('#prof'),fo=$('#focus'),ma=$('#mat'),rec=$('#rec');
+const updRec=()=>{
+  const p=+pr.value,f=+fo.value,m=+ma.value;
+  $('#profOut').textContent=P[p];$('#focusOut').textContent=F[f];$('#matOut').textContent=M[m];
+  $('#recKey').textContent=`Recommended for ${P[p]}, ${F[f].toLowerCase()}, ${M[m].toLowerCase()}`;
+  const t=recFor(p,f,m); if(t===rec.textContent) return;
+  rec.style.opacity=0; setTimeout(()=>{rec.textContent=t;rec.style.opacity=1},200);
+};
+[pr,fo,ma].forEach(el=>el.addEventListener('input',updRec)); updRec();
+
+/* archive filter + dialogs */
+$$('.chip').forEach(c=>c.addEventListener('click',()=>{
+  $$('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));
+  $$('.art').forEach(a=>a.hidden=!(c.dataset.f==='all'||a.dataset.cat===c.dataset.f));
+}));
+$$('[data-open]').forEach(b=>b.addEventListener('click',()=>{const d=document.getElementById(b.dataset.open);if(d.showModal)d.showModal();else d.setAttribute('open','')}));
+$$('dialog').forEach(d=>{
+  d.querySelector('.x').addEventListener('click',()=>d.close());
+  d.addEventListener('click',e=>{if(e.target===d)d.close()});
+});
+
+/* references */
+const REFS=[
+ 'Brown, G., & Yule, G. (1983). Teaching the spoken language. Cambridge University Press.',
+ 'Cauldwell, R. (2013). Phonology for listening: Teaching the stream of speech. Speech in Action.',
+ 'Field, J. (2004). Psycholinguistics: The key concepts. Routledge.',
+ 'Gilmore, A. (2007). Authentic materials and authenticity in foreign language learning. Language Teaching, 40(2), 97–118.',
+ 'Goh, C. C. M. (2008). Metacognitive instruction for second language listening development: Theory, practice and research implications. RELC Journal, 39(2), 188–213.',
+ 'Krashen, S. D. (1982). Principles and practice in second language acquisition. Pergamon Press.',
+ 'MacIntyre, P. D., & Gardner, R. C. (1994). The subtle effects of language anxiety on cognitive processing in the second language. Language Learning, 44(2), 283–305.',
+ 'Nunan, D. (1989). Designing tasks for the communicative classroom. Cambridge University Press.',
+ 'Nunan, D. (2002). Listening in language learning. In J. C. Richards & W. A. Renandya (Eds.), Methodology in language teaching: An anthology of current practice (pp. 238–241). Cambridge University Press.',
+ 'Nunan, D. (2004). Task-based language teaching. Cambridge University Press.',
+ 'Richards, J. C. (2008). Teaching listening and speaking: From theory to practice. Cambridge University Press.',
+ 'Rost, M. (2011). Teaching and researching listening (2nd ed.). Pearson Education.',
+ 'Vandergrift, L. (2007). Recent developments in second and foreign language listening comprehension research. Language Teaching, 40(3), 191–210.',
+ 'Vandergrift, L., Goh, C. C. M., Mareschal, C. J., & Tafaghodtari, M. H. (2006). The Metacognitive Awareness Listening Questionnaire: Development and validation. Language Learning, 56(3), 431–462.',
+ 'Willis, J. (1996). A framework for task-based learning. Longman.'
+];
+const list=$('#refs');
+REFS.forEach(r=>{const li=document.createElement('li');const s=document.createElement('span');s.textContent=r;const b=document.createElement('button');b.className='copy';b.textContent='Copy';b.addEventListener('click',()=>copy(r,b,'Copy'));li.append(s,b);list.append(li)});
+const copy=(text,btn,label)=>{
+  const done=ok=>{btn.textContent=ok?'Copied':'Copy failed';btn.classList.toggle('ok',ok);setTimeout(()=>{btn.textContent=label;btn.classList.remove('ok')},1800)};
+  try{navigator.clipboard.writeText(text).then(()=>done(true),()=>done(false))}catch(e){done(false)}
+};
+$('#copyAll').addEventListener('click',e=>copy(REFS.join('\n'),e.currentTarget,'Copy all references'));
+}
+</script>
+</body>
+</html>
