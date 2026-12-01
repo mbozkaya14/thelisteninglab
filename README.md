@@ -16,7 +16,3 @@ A one-page website for teachers of second-language (L2) listening. It explains h
 ## Main sources
 
 Built on the work of David Nunan, Jack C. Richards, Michael Rost, Larry Vandergrift and Christine Goh. The full APA reference list is in the References section of the site.
-
-## Licence
-
-No licence has been chosen yet. To let others reuse the material, add a `LICENSE` file. [Creative Commons BY 4.0](https://creativecommons.org/licenses/by/4.0/) is a common choice for teaching resources.
