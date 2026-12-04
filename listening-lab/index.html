@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Listening Lab</title>
+<meta name="description" content="Listening practice for preparation class students: real speech, comprehension checks and line-by-line language study.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Gentium+Book+Plus&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="left">
+      <a class="brand" href="#home">The Listening Lab</a>
+      <nav class="nav" id="nav" aria-label="Main"></nav>
+    </div>
+    <div class="right">
+      <button class="btn ghost" id="langBtn" type="button" lang="tr">Türkçe</button>
+      <a class="btn ghost" id="teacherLink" href="#teachers" data-i18n="nav.teacherSignIn" hidden>Teacher sign in</a>
+      <div class="who" id="who" hidden>
+        <span id="whoName"></span>
+        <button class="btn ghost" id="signOut" type="button">Sign out</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- BOOT -->
+<section data-view="boot" class="boot"><p id="bootMsg" data-i18n="loading">Loading…</p></section>
+
+<!-- TEACHER SIGN IN / SIGN UP -->
+<section data-view="auth" class="band auth" hidden>
+  <div class="auth-in">
+    <div>
+      <h1>For teachers</h1>
+      <p class="lede">Sign in to add your own listening lessons. Your name appears on every lesson you publish, and other teachers can view your work but never change it. Students don't need an account.</p>
+      <div class="wave" aria-label="Diagram: the sentence What do you want to do, written word by word, and below it the three sound chunks a listener actually hears">
+      <div class="wlabel"><span>What the dictionary gives</span><span>Six separate words</span></div>
+      <div class="wrow"><span>What</span><span>do</span><span>you</span><span>want</span><span>to</span><span>do?</span></div>
+      <div class="fig" id="waveFig"><svg id="waveSvg" aria-hidden="true"></svg><div class="playhead"></div></div>
+      <div class="wrow heard"><span class="ipa">/wɒdʒə/</span><span class="ipa">/wɒnə/</span><span class="ipa">/duː/</span></div>
+      <div class="wlabel"><span>What the ear gets</span><span>Three chunks, no gaps between words</span></div>
+      <div class="legend2">
+        <div><b>Bottom-up</b>The listener builds upward from this sound stream: sounds, then words, then grammar.</div>
+        <div><b>Top-down</b>The listener predicts from context: someone holding a menu is probably asking about plans for the evening.</div>
+      </div>
+    </div>
+    </div>
+    <div class="formcard">
+      <div class="modes" role="group" aria-label="Account">
+        <button type="button" id="tabIn" aria-pressed="true">Sign in</button>
+        <button type="button" id="tabUp" aria-pressed="false">Create account</button>
+      </div>
+      <form id="fIn" novalidate>
+        <h2>Welcome back</h2>
+        <label class="fld">Email<input class="in" type="email" id="inEmail" autocomplete="email" required></label>
+        <label class="fld">Password<input class="in" type="password" id="inPass" autocomplete="current-password" required></label>
+        <button class="btn solid" type="submit" style="width:100%">Sign in</button>
+        <button class="link" type="button" id="toForgot">Forgot your password?</button>
+      </form>
+      <form id="fUp" novalidate hidden>
+        <h2>Create a teacher account</h2>
+        <p class="small">New accounts are checked by the site's admin before they can add lessons.</p>
+        <label class="fld">Full name <small>Shown on your lessons</small><input class="in" type="text" id="upName" autocomplete="name" maxlength="80" required></label>
+        <label class="fld">Email<input class="in" type="email" id="upEmail" autocomplete="email" required></label>
+        <label class="fld">Password <small>At least 8 characters</small><input class="in" type="password" id="upPass" autocomplete="new-password" minlength="8" required></label>
+        <button class="btn solid" type="submit" style="width:100%">Create account</button>
+      </form>
+      <form id="fForgot" novalidate hidden>
+        <h2>Reset your password</h2>
+        <p class="muted">Enter your email and we'll send you a link to choose a new password.</p>
+        <label class="fld">Email<input class="in" type="email" id="fgEmail" autocomplete="email" required></label>
+        <button class="btn solid" type="submit" style="width:100%">Send reset link</button>
+        <button class="link" type="button" id="backIn">Back to sign in</button>
+      </form>
+      <p class="msg" id="authMsg" role="status" hidden></p>
+    </div>
+  </div>
+</section>
+
+<!-- NEW PASSWORD -->
+<section data-view="recovery" class="band" hidden>
+  <div class="wrap" style="max-width:480px">
+    <h2>Choose a new password</h2>
+    <form id="fNewPass" novalidate style="margin-top:20px">
+      <label class="fld">New password <small>At least 8 characters</small><input class="in" type="password" id="npPass" autocomplete="new-password" minlength="8" required></label>
+      <button class="btn solid" type="submit">Save password</button>
+      <p class="msg" id="npMsg" role="status" hidden></p>
+    </form>
+  </div>
+</section>
+
+<!-- WAITING FOR APPROVAL -->
+<section data-view="t-pending" class="band" hidden>
+  <div class="wrap" style="max-width:640px">
+    <h2 id="pendTitle">Your account is waiting for approval</h2>
+    <p class="lede" id="pendText">The site's admin checks every new teacher account. Once yours is approved, sign in again to add lessons. In the meantime you can use the site as students do.</p>
+    <div class="links"><a class="btn solid" href="#home" style="text-decoration:none;display:inline-flex;align-items:center">Go to the lessons</a></div>
+  </div>
+</section>
+
+<!-- STUDENT HOME -->
+<section data-view="home" hidden>
+  <div class="band hello">
+    <div class="wrap">
+      <h2 data-i18n="home.title">Listening lessons</h2>
+      <p class="muted" style="max-width:62ch" data-i18n="home.lede">Pick a lesson and listen for meaning first. Pass the questions to unlock the transcript and study the language line by line. No account needed: your progress is saved in this browser.</p>
+      <div class="progress">
+        <div>
+          <div class="big" id="progNum">0 of 0</div>
+          <div data-i18n="home.passedOnDevice">lessons passed on this device</div>
+          <div class="bar" aria-hidden="true"><i id="progBar" style="width:0"></i></div>
+        </div>
+        <div class="stat"><b id="progAvg">–</b><span data-i18n="home.avg">average best score</span></div>
+        <div class="stat"><b id="progTries">0</b><span data-i18n="home.tries">quiz attempts</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="band">
+    <div class="wrap">
+      <div class="units" id="unitsWrap" hidden>
+        <h3 data-i18n="home.units">Units</h3>
+        <div class="chips" id="unitChips" role="group" aria-label="Units" style="margin:0"></div>
+        <p class="muted" id="unitDesc" hidden></p>
+      </div>
+      <div class="page-head">
+        <h2 id="gridTitle" data-i18n="home.lessons">Lessons</h2>
+        <div class="toolbar" style="margin:0">
+          <label class="fld" id="authorWrap" hidden><span data-i18n="home.teacher">Teacher</span><select class="in" id="authorSel"></select></label>
+          <div class="chips" id="lvlChips" role="group" aria-label="Level" style="margin:0"></div>
+        </div>
+      </div>
+      <div class="lgrid" id="lessonGrid"></div>
+      <p class="small" style="margin-top:20px"><span data-i18n="home.progressNote">Progress is kept in this browser only. Clearing your browsing data resets it.</span> <button class="link" type="button" id="resetProg" style="padding:0;min-height:0" data-i18n="home.reset">Reset my progress</button></p>
+    </div>
+  </div>
+</section>
+
+<!-- LESSON PLAYER -->
+<section data-view="lesson" class="band" hidden>
+  <div class="wrap">
+    <a class="back" id="lsBack" href="#home" data-i18n="lesson.back">← All lessons</a>
+    <div class="lhead">
+      <div style="max-width:720px">
+        <span class="tag" id="lsLevel"></span> <span class="pill draft" id="lsDraft" hidden>Draft: students can't see this yet</span>
+        <h2 id="lsTitle"></h2>
+        <p class="muted" id="lsDesc" style="margin:0"></p>
+      </div>
+      <div>
+        <div class="modes" role="group" aria-label="Lesson mode">
+          <button type="button" id="modeMon" aria-pressed="true" data-i18n="mode.mon">Monitor</button>
+          <button type="button" id="modeMic" aria-pressed="false" disabled data-i18n="mode.mic">Microscope</button>
+          <button type="button" id="modeGap" aria-pressed="false" disabled data-i18n="mode.gap">Gap fill</button>
+        </div>
+        <div class="lockline" id="lockLine"></div>
+      </div>
+    </div>
+
+    <div class="dual">
+      <div class="deck">
+        <div class="fig"><svg id="lsSvg" aria-hidden="true"></svg></div>
+        <audio id="lsAudio" preload="metadata"></audio>
+        <p class="noaudio" id="lsNoAudio" hidden></p>
+        <button class="playbtn" id="lsPlay" type="button" data-i18n="play">Play</button>
+        <div class="time"><span id="lsCur">0:00</span><span id="lsDur">–:––</span></div>
+        <label for="lsSeek" class="small" style="margin-bottom:-8px" data-i18n="seek.label">Seek bar</label>
+        <input type="range" id="lsSeek" min="0" max="100" value="0" step="0.1" disabled>
+        <div class="status" id="lsStatus"></div>
+        <div class="ptools" id="ptools" hidden>
+          <label class="fld"><span data-i18n="speed">Speed</span>
+            <select class="in" id="lsSpeed"><option value="1">1×</option><option value="0.85">0.85×</option><option value="0.75">0.75×</option></select>
+          </label>
+          <button class="btn sm" type="button" id="lsBack5" data-i18n="back5">5 s back</button>
+          <button class="btn sm" type="button" id="lsLoop" aria-pressed="false" data-i18n="loop">Loop these 5 s</button>
+        </div>
+      </div>
+
+      <div>
+        <div id="trackA">
+          <div class="pre" id="pre" hidden>
+            <h4 data-i18n="pre.title">Before you listen</h4>
+            <img id="preImg" alt="" hidden>
+            <p id="preText" hidden></p>
+            <p class="small" data-i18n="pre.predict">Predict three words you expect to hear.</p>
+            <div class="predrow">
+              <input class="in" id="pred1" maxlength="30" autocomplete="off" data-i18n-aria="pre.w1">
+              <input class="in" id="pred2" maxlength="30" autocomplete="off" data-i18n-aria="pre.w2">
+              <input class="in" id="pred3" maxlength="30" autocomplete="off" data-i18n-aria="pre.w3">
+            </div>
+          </div>
+          <h4 style="color:var(--coral)" data-i18n="trackA.title">Track A: the monitor</h4>
+          <p class="muted" data-i18n="trackA.lede">Listen for meaning. The seek bar stays locked, so play it through like real life.</p>
+          <form id="lsQuiz"></form>
+          <form class="refl" id="refl" hidden novalidate>
+            <h4 data-i18n="refl.title">Quick listening log</h4>
+            <p class="small" data-i18n="refl.q">Where did you lose track? Choose any that fit.</p>
+            <div class="chips" id="reflChips"></div>
+            <label class="fld"><span data-i18n="refl.note">Anything else? (optional)</span><textarea class="in" id="reflNote" rows="2" maxlength="500"></textarea></label>
+            <div class="tools" style="margin-top:0">
+              <button class="btn solid" type="submit" data-i18n="refl.send">Send</button>
+              <button class="btn" type="button" id="reflSkip" data-i18n="refl.skip">Skip</button>
+            </div>
+            <p class="small" data-i18n="refl.why">Your teacher sees this anonymously.</p>
+          </form>
+        </div>
+
+        <div id="trackB" hidden>
+          <h4 style="color:var(--blue-ink)" data-i18n="trackB.title">Track B: the microscope</h4>
+          <p class="muted" data-i18n="trackB.lede">Select a highlighted phrase to hear it again and see the language note.</p>
+          <p class="msg" id="predResult" hidden></p>
+          <div class="paper" id="lsTranscript" style="line-height:1.9"></div>
+          <div class="acard" id="acard" hidden aria-live="polite">
+            <h4 id="aTitle"></h4>
+            <p id="aDesc" style="margin:0"></p>
+            <div class="tools">
+              <button class="btn sm" type="button" id="shPhrase" data-i18n="sh.playPhrase">Play the phrase</button>
+              <button class="btn sm" type="button" id="shRec" data-i18n="sh.record">Record yourself</button>
+              <button class="btn sm" type="button" id="shMine" disabled data-i18n="sh.playMine">Play my recording</button>
+            </div>
+            <p class="small" id="shStatus" data-i18n="sh.private">Your recording stays on this device.</p>
+            <audio id="shAudio" hidden></audio>
+          </div>
+        </div>
+
+        <div id="trackC" hidden>
+          <h4 style="color:var(--blue-ink)" data-i18n="trackC.title">Track C: gap fill</h4>
+          <p class="muted" data-i18n="trackC.lede">Small words such as "to", "and" and "can" are often reduced. Listen and type the missing words.</p>
+          <div class="paper gaptext" id="gapText"></div>
+          <div class="tools">
+            <button class="btn solid" type="button" id="gapCheck" data-i18n="gap.check">Check</button>
+            <button class="btn" type="button" id="gapReveal" data-i18n="gap.reveal">Show answers</button>
+            <button class="btn" type="button" id="gapReset" data-i18n="gap.reset">Try again</button>
+          </div>
+          <p class="msg" id="gapScore" hidden></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SOUND DRILLS -->
+<section data-view="drills" class="band" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 data-i18n="drills.title">Sound drills</h2>
+      <p class="lede" data-i18n="drills.lede">Two short exercises on connected speech: what happens to words when people speak at natural speed.</p>
+    </div>
+    <div class="g2">
+      <div class="lab">
+        <span class="tag fix" data-i18n="drills.d1">Drill 1</span>
+        <h3>The Ear Witness</h3>
+        <p class="muted" data-i18n="drills.ewHow">Play the recording, then reveal the blacked-out words one at a time. How different do they sound from their dictionary form?</p>
+        <div class="player">
+          <audio id="tape" controls preload="metadata">
+            <source src="https://www.dropbox.com/scl/fi/a56vd4g9ygv0tletc7y3c/NoteGPT_Speech_1765366545773.mp3?rlkey=7e7xthzgs5yeuw3x27wq2cc6l&amp;st=takfm5ef&amp;dl=1" type="audio/mpeg">
+          </audio>
+          <div class="fallback" id="tapeFallback">
+            <p style="margin-bottom:6px">The recording could not load here. <a href="https://www.dropbox.com/scl/fi/a56vd4g9ygv0tletc7y3c/NoteGPT_Speech_1765366545773.mp3?rlkey=7e7xthzgs5yeuw3x27wq2cc6l&amp;st=takfm5ef&amp;dl=0" target="_blank" rel="noopener">Open it on Dropbox</a>, or load a copy from your computer:</p>
+            <label for="tapeFile">Choose the MP3 file</label><br>
+            <input type="file" id="tapeFile" accept="audio/*">
+          </div>
+          <span class="small">Tape A: connected speech</span>
+        </div>
+        <div class="paper" id="redacted">
+          The meeting was <button class="red">scheduled</button> for three o'clock, but I wasn't feeling very <button class="red">comfortable</button> with the arrangement. The <button class="red">temperature</button> in the room was unbearable, and the <button class="red">chocolate</button> on the table had begun to melt. I tried to remain <button class="red">interested</button> in what they were saying, but the <button class="red">different</button> voices kept overlapping. Eventually, someone mentioned the word "<button class="red">literature</button>," which caught my attention. The <button class="red">camera</button> in the corner was recording everything, capturing every <button class="red">interesting</button> detail of this strange encounter.
+        </div>
+        <div class="tools"><button class="btn" id="redAll" data-i18n="drills.revealAll">Reveal all</button><button class="btn" id="redNone" data-i18n="drills.hideAll">Hide all</button></div>
+        <p class="small" style="margin-top:12px">Listen for dropped syllables: <span class="ipa">/ˈtʃɒklət/</span> for chocolate, <span class="ipa">/ˈkʌmftəbl/</span> for comfortable, <span class="ipa">/ˈɪntrəstɪŋ/</span> for interesting.</p>
+      </div>
+
+      <div class="lab">
+        <span class="tag fix" data-i18n="drills.d2">Drill 2</span>
+        <h3>The Decoder</h3>
+        <p class="muted" data-i18n="drills.decHow">Tap a blurred word to see it clearly, with the process that changed its sound.</p>
+        <div class="paper" id="decoder">
+          "So, I was <button class="blur" data-tip="Reduction: going to → /gənə/">gonna</button> tell you about this thing I heard. You know, I <button class="blur" data-tip="Reduction: want to → /wɒnə/">wanna</button> make sure you understand it properly. We <button class="blur" data-tip="Reduction: should have → /ʃʊdə/">shoulda</button> discussed this earlier, but I <button class="blur" data-tip="Contraction: did not → /dɪdnt/">didn't</button> get a chance. They're <button class="blur" data-tip="Elision: the /t/ drops before a consonant → /dʒəs/">just</button> trying to figure out what we <button class="blur" data-tip="Reduction: could have → /kʊdə/">coulda</button> done differently. I mean, you <button class="blur" data-tip="Reduction: have got to → /gɒtə/">gotta</button> admit it's a tough situation. But <button class="blur" data-tip="Assimilation: /t/ becomes /p/ before /b/ → /ðæp bʊk/">that book</button> we read last week <button class="blur" data-tip="Reduction: would have → /wʊdə/">woulda</button> helped us prepare better."
+        </div>
+        <div class="note" id="decNote" aria-live="polite" data-i18n="drills.decNote">Select a blurred word to see what happened to it.</div>
+        <div class="tools"><button class="btn" id="blurAll" data-i18n="drills.revealAll">Reveal all</button><button class="btn" id="blurNone" data-i18n="drills.blurAll">Blur all</button></div>
+      </div>
+    </div>
+
+    <div class="key" aria-label="Connected speech processes">
+      <div><h4>Schwa</h4>Unstressed vowels shrink to <span class="ipa">/ə/</span>, the most common sound in English.</div>
+      <div><h4>Weak forms</h4>Function words lose their full vowel: "to" becomes <span class="ipa">/tə/</span>.</div>
+      <div><h4>Elision</h4>Sounds and syllables disappear: "chocolate" loses a syllable.</div>
+      <div><h4>Assimilation</h4>A sound changes to match its neighbour: "that book".</div>
+      <div><h4>Linking</h4>Word boundaries blur as one word runs into the next.</div>
+    </div>
+    <p class="src">Based on Rost (2011) and Cauldwell (2013).</p>
+  
+  </div>
+</section>
+
+<!-- TEACHER: LIBRARY -->
+<section data-view="t-lessons" class="band" hidden>
+  <div class="wrap">
+    <div class="page-head">
+      <div><h2>Teacher library</h2><p class="muted" style="margin:6px 0 0">Your lessons and everyone else's. You can view and copy any lesson, and edit only your own.</p></div>
+      <a class="btn solid" href="#t-new" style="text-decoration:none;display:inline-flex;align-items:center">New lesson</a>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="toolbar" style="justify-content:space-between">
+      <div class="modes" role="group" aria-label="Which lessons">
+        <button type="button" id="showMine" aria-pressed="true">My lessons</button>
+        <button type="button" id="showAll" aria-pressed="false">All teachers</button>
+      </div>
+      <form id="nameForm" class="toolbar" style="margin:0" novalidate>
+        <label class="fld">Your name on lessons<input class="in" id="myName" maxlength="80" required></label>
+        <button class="btn" type="submit">Save name</button>
+      </form>
+    </div>
+    <div class="scroll" id="tlWrap"></div>
+  </div>
+</section>
+
+<!-- TEACHER: LESSON EDITOR -->
+<section data-view="t-edit" class="band" hidden>
+  <div class="wrap">
+    <a class="back" href="#t-lessons">← Teacher library</a>
+    <div class="page-head" style="margin-top:6px">
+      <div><h2 id="edHeading">New lesson</h2><p class="small" id="edCredit" hidden></p></div>
+      <div class="tools" style="margin:0">
+        <a class="btn" id="edPreview" href="#" style="text-decoration:none;display:inline-flex;align-items:center" hidden>Preview as student</a>
+        <button class="btn" type="button" id="edCopy" hidden>Make a copy</button>
+      </div>
+    </div>
+    <p class="msg" id="edOwner" hidden></p>
+
+    <section class="results" id="edResults" hidden>
+      <h3>Results</h3>
+      <div class="kpis" id="rsKpis"></div>
+      <div class="ed">
+        <div>
+          <h4>Question by question</h4>
+          <p class="small">Share of students who chose each answer. The correct answer is marked.</p>
+          <div id="rsQs"></div>
+        </div>
+        <div>
+          <h4>Listening logs</h4>
+          <p class="small">Where students say they lost track. Anonymous.</p>
+          <div id="rsRefl"></div>
+        </div>
+      </div>
+    </section>
+
+    <form id="edForm" novalidate>
+      <div class="ed">
+        <div>
+          <section class="panel">
+            <h3>Details</h3>
+            <label class="fld">Title<input class="in" id="edTitle" maxlength="120" required></label>
+            <label class="fld">Short description<textarea class="in" id="edDesc" rows="2"></textarea></label>
+            <div class="row2">
+              <label class="fld">Level<select class="in" id="edLevel"><option>A1</option><option>A2</option><option selected>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
+              <label class="fld">Pass mark<select class="in" id="edPass"><option value="50">50%</option><option value="60">60%</option><option value="70">70%</option><option value="80">80%</option><option value="90">90%</option><option value="100" selected>100% (all correct)</option></select></label>
+            </div>
+            <label class="check"><input type="checkbox" id="edPub"> Published: students can see this lesson</label>
+          </section>
+          <section class="panel">
+            <h3>Audio</h3>
+            <audio id="edAudio" controls preload="metadata" style="width:100%" hidden></audio>
+            <p class="small" id="edAudioName">No audio yet.</p>
+            <label class="fld">Upload an MP3 <small>Up to 50 MB. It replaces the current file when you save.</small><input type="file" id="edFile" accept="audio/*"></label>
+          </section>
+          <section class="panel">
+            <h3>Before listening</h3>
+            <p class="small">Optional. A picture and a few lines of context or keywords that students see first. They also predict three words, and later see which ones appeared.</p>
+            <label class="fld">Context or keywords<textarea class="in" id="edPre" rows="3" placeholder="e.g. A graduation ceremony. Keywords: speech, crowd, nervous"></textarea></label>
+            <img id="edImgPrev" alt="Pre-listening picture" class="preimg" hidden>
+            <div class="tools" style="margin-top:0">
+              <label class="fld" style="margin:0">Picture <small>JPG or PNG, up to 5 MB</small><input type="file" id="edImg" accept="image/*"></label>
+              <button class="btn sm danger" type="button" id="edImgDel" hidden>Remove picture</button>
+            </div>
+          </section>
+          <section class="panel">
+            <h3>Comprehension questions</h3>
+            <p class="small">Select the circle next to the correct answer. Students never see the answer key.</p>
+            <div id="edQs"></div>
+            <button class="btn" type="button" id="edAddQ">Add question</button>
+          </section>
+        </div>
+        <div>
+          <section class="panel">
+            <h3>Transcript</h3>
+            <p class="small">Students see this after they pass. Start a new line for each sentence or speaker. The gap-fill exercise is made from it automatically.</p>
+            <textarea class="in" id="edTranscript" rows="9"></textarea>
+          </section>
+          <section class="panel">
+            <h3>Language notes</h3>
+            <p class="small">Each note highlights a phrase in the transcript. Selecting it jumps the audio to the time you set. Play the audio and use "Use current time" to set it.</p>
+            <div id="edNotes"></div>
+            <button class="btn" type="button" id="edAddN">Add note</button>
+          </section>
+        </div>
+      </div>
+      <div class="savebar">
+        <button class="btn solid" type="submit" id="edSave">Save lesson</button>
+        <button class="btn danger" type="button" id="edDelete" hidden>Delete lesson</button>
+        <p class="msg" id="edMsg" role="status" hidden></p>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- TEACHER: COLLECTIONS -->
+<section data-view="t-collections" class="band" hidden>
+  <div class="wrap">
+    <div class="page-head">
+      <div><h2>Collections</h2><p class="muted" style="margin:6px 0 0">Group lessons into units, such as "Week 3: lectures and signposting". Published collections appear as units for students.</p></div>
+      <form id="colNew" class="toolbar" style="margin:0" novalidate>
+        <label class="fld">New collection<input class="in" id="colNewTitle" maxlength="120" placeholder="e.g. Week 1: everyday conversations" required></label>
+        <button class="btn solid" type="submit">Create</button>
+      </form>
+    </div>
+    <div class="ed">
+      <div>
+        <h3>My collections</h3>
+        <div id="colMine"></div>
+        <h3 style="margin-top:28px">Other teachers' collections</h3>
+        <div id="colOthers"></div>
+      </div>
+      <div>
+        <section class="panel" id="colEd" hidden>
+          <h3 id="colEdHead">Edit collection</h3>
+          <label class="fld">Title<input class="in" id="colTitle" maxlength="120"></label>
+          <label class="fld">Description <small>Shown to students above the unit's lessons</small><textarea class="in" id="colDesc" rows="2"></textarea></label>
+          <label class="check"><input type="checkbox" id="colPub"> Published: students see this unit</label>
+          <h4 style="margin-top:12px">Lessons in this collection</h4>
+          <ol class="colitems" id="colItems"></ol>
+          <div class="toolbar">
+            <label class="fld" style="flex:1">Add a lesson<select class="in" id="colAdd"></select></label>
+            <button class="btn" type="button" id="colAddBtn">Add</button>
+          </div>
+          <div class="savebar">
+            <button class="btn solid" type="button" id="colSave">Save collection</button>
+            <button class="btn danger" type="button" id="colDelete">Delete collection</button>
+            <p class="msg" id="colMsg" role="status" hidden></p>
+          </div>
+        </section>
+        <div class="empty" id="colEmpty">Select a collection to edit it, or create a new one.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TEACHER: TEACHERS (admin) -->
+<section data-view="t-teachers" class="band" hidden>
+  <div class="wrap">
+    <div class="page-head">
+      <div><h2>Teachers</h2><p class="muted" style="margin:6px 0 0">Approve new teacher accounts before they can add lessons. Suspending a teacher hides their lessons from students and stops them editing.</p></div>
+    </div>
+    <div class="scroll" id="ttWrap"></div>
+  </div>
+</section>
+
+<!-- TEACHER: GUIDE -->
+<section data-view="t-guide" hidden>
+  <div class="band hello">
+    <div class="wrap">
+      <h2>Teacher guide</h2>
+      <p class="lede" style="color:rgba(255,255,255,.85)">The research behind the lessons: how listening works, how to plan around it, where to find materials, and the full articles.</p>
+      <div class="gsub" id="guideNav">
+        <button class="btn ghost" type="button" data-go="how">How listening works</button>
+        <button class="btn ghost" type="button" data-go="classroom">In the classroom</button>
+        <button class="btn ghost" type="button" data-go="finder">Material finder</button>
+        <button class="btn ghost" type="button" data-go="archive">Archive</button>
+        <button class="btn ghost" type="button" data-go="references">References</button>
+      </div>
+    </div>
+  </div>
+  <section class="band" id="g-how">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>How listening works</h2>
+      <p class="lede">Listening is active work, not a "bucket" that words are poured into. Four ideas explain most of what goes right and wrong for learners.</p>
+    </div>
+
+    <div class="block">
+      <h3>Two processes run at the same time</h3>
+      <p class="muted" style="max-width:70ch">Skilled listeners combine sound decoding with prediction, so they can follow fast, ambiguous speech even when part of the signal is lost.</p>
+      <div class="g2" style="margin-top:20px">
+        <div class="card">
+          <span class="tag">Data-driven</span>
+          <h4>Bottom-up processing</h4>
+          <p>The listener decodes the acoustic signal and builds meaning from the smallest unit upward.</p>
+          <ul class="tight">
+            <li><strong>Phonemic level:</strong> telling sounds apart, such as /p/ and /b/.</li>
+            <li><strong>Lexical level:</strong> finding word boundaries and accessing the mental dictionary.</li>
+            <li><strong>Syntactic level:</strong> parsing grammar: who did what to whom.</li>
+          </ul>
+          <p><strong>Failure mode:</strong> Rost calls it the garden path effect. A learner who only decodes processes in a straight line; mishear the third word and the whole interpretation goes the wrong way with no route back.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Concept-driven</span>
+          <h4>Top-down processing</h4>
+          <p>The listener uses schema, or background knowledge, to predict and interpret what is coming.</p>
+          <ul class="tight">
+            <li><strong>Content schema:</strong> knowledge of the topic. At a bank, expect "deposit" and "account".</li>
+            <li><strong>Formal schema:</strong> knowledge of the text type. A fairy tale starts with "Once upon a time".</li>
+          </ul>
+          <p><strong>Why it matters:</strong> lower-level learners lack the automatic decoding to keep up, so the teacher should activate top-down knowledge before the listening starts.</p>
+        </div>
+      </div>
+      <div class="links"><button class="btn" data-open="m1">Read the full article</button></div>
+      <p class="src">Field (2004); Nunan (2002); Rost (2011)</p>
+    </div>
+
+    <div class="block">
+      <h3>We listen for different reasons</h3>
+      <p class="muted" style="max-width:70ch">Richards separates message-oriented from person-oriented listening. Most textbook exercises train only the first.</p>
+      <div class="g2" style="margin-top:20px">
+        <div class="card">
+          <span class="tag">To get things done</span>
+          <h4>Transactional listening</h4>
+          <p>Lectures, directions, ordering food. The goal is information, so accuracy and detail matter and the key strategy is extracting specific facts ("What time does the train leave?").</p>
+        </div>
+        <div class="card">
+          <span class="tag">To build relationships</span>
+          <h4>Interactional listening</h4>
+          <p>Greetings, small talk, complaining about the weather. The goal is rapport, so the key strategy is back-channelling ("Uh-huh", "Really?") and the language is often vague. Assess it on how appropriate the response is, not on accuracy.</p>
+        </div>
+      </div>
+      <div class="links"><button class="btn" data-open="m3">Read the full article</button></div>
+      <p class="src">Richards (2008); Brown &amp; Yule (1983)</p>
+    </div>
+
+    <div class="block">
+      <h3>Good listeners manage their own listening</h3>
+      <p class="muted" style="max-width:70ch">Metacognitive awareness, or "thinking about thinking", separates skilled from less skilled listeners more reliably than vocabulary size does.</p>
+      <div class="g3" style="margin-top:20px">
+        <div class="stage">
+          <div class="when">Before: plan</div>
+          <p>Set a goal, call up what you already know about the topic, and predict how the talk will be organised. Preparing in advance frees working memory for the listening itself.</p>
+        </div>
+        <div class="stage">
+          <div class="when">During: monitor</div>
+          <p>Check comprehension as it happens. Notice when meaning breaks down, name the cause (an unknown word, speed, accent) and repair it by inferring or refocusing attention.</p>
+        </div>
+        <div class="stage">
+          <div class="when">After: evaluate</div>
+          <p>Look back at which strategies worked, where understanding failed, and what to change next time. This is where metalinguistic awareness consolidates.</p>
+        </div>
+      </div>
+      <div class="links"><button class="btn" data-open="m5">Read: metacognition and the MALQ</button></div>
+      <p class="src">Vandergrift et al. (2006); Goh (2008)</p>
+    </div>
+
+    <div class="block">
+      <h3>Anxiety narrows what gets through</h3>
+      <div class="cols-text" style="margin-top:12px">
+        <div>
+          <p>Krashen's affective filter hypothesis holds that anxiety, low motivation and low self-confidence act as a barrier: when the filter is high, comprehensible input does not reach the learner's acquisition system, however accessible the language is.</p>
+          <p>MacIntyre and Gardner (1994) later showed that language anxiety interferes at every stage: taking in input, processing it, and producing output. Anxious learners spend working memory on worry instead of on decoding and meaning.</p>
+          <p>The practical response is to lower the stakes of listening tasks. See the low-stakes protocol in the classroom section.</p>
+          <p class="src">Krashen (1982); MacIntyre &amp; Gardner (1994)</p>
+        </div>
+        <div class="chart">
+          <h4>Illustrative model: anxiety against listening performance</h4>
+          <div class="readout"><span id="anxLabel">Medium anxiety (50%)</span><strong id="anxPerf">72%</strong></div>
+          <div class="fig"><svg id="anxSvg" role="img" aria-label="Curve showing listening performance falling as anxiety rises, slowly at first, then steeply above about 40 percent"></svg></div>
+          <label for="anxiety" class="small">Move to set learner anxiety</label>
+          <input type="range" id="anxiety" min="0" max="100" value="50">
+          <p class="small" style="margin:4px 0 0">A teaching illustration of the hypothesis, not measured data.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="band alt" id="g-classroom">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>In the classroom</h2>
+      <p class="lede">Move away from "press play, answer the questions". Wrap every recording in preparation and follow-up, keep the text real, and keep the stakes low.</p>
+    </div>
+
+    <div class="block">
+      <h3>A listening lesson in three stages</h3>
+      <div class="g3" style="margin-top:16px">
+        <div class="card stage">
+          <div class="when">Before listening</div>
+          <h4>Activate schema</h4>
+          <p>The most important and most neglected stage. Show a picture or a cluster of keywords, brainstorm vocabulary, and ask learners to predict three words they expect to hear. This primes top-down processing and lowers the load during listening.</p>
+        </div>
+        <div class="card stage">
+          <div class="when">While listening</div>
+          <h4>Listen for a purpose</h4>
+          <p>Focus on meaning, not form. Learners draw a route on a map (information transfer) or tell a partner who has not heard the recording (information gap). Check that the task worked: did they find the place on the map?</p>
+        </div>
+        <div class="card stage">
+          <div class="when">After listening</div>
+          <h4>Focus on language</h4>
+          <p>Only now look at form. Give a transcript with function words removed (articles, prepositions, auxiliaries) so learners attend to weak forms and linking. Then read along, mine the text for useful phrases, and shadow it.</p>
+        </div>
+      </div>
+      <div class="links"><button class="btn" data-open="m4">Read: the task-based listening cycle</button></div>
+      <p class="src">Nunan (2004); Vandergrift (2007); Willis (1996)</p>
+    </div>
+
+    <div class="block">
+      <h3>Three classroom protocols</h3>
+      <div class="g3" style="margin-top:16px">
+        <div class="card">
+          <span class="tag fix">Materials</span>
+          <h4>Simplify the task, not the text</h4>
+          <p>Studio audio with no hesitation, overlap or noise leaves learners unready for real speech. Keep authentic recordings and make the task easier instead.</p>
+          <div class="q"><strong>Hard:</strong> transcribe the weather report.</div>
+          <div class="q"><strong>Easy:</strong> is it going to rain? Yes or no.</div>
+          <button class="btn" data-open="m2">Read the full article</button>
+          <p class="src">Nunan (1989); Gilmore (2007)</p>
+        </div>
+        <div class="card">
+          <span class="tag assess">Metacognition</span>
+          <h4>Pause and check</h4>
+          <p>Cut the audio into 30-second segments. After each one, pause and ask two questions:</p>
+          <div class="q"><strong>Comprehension:</strong> what is the main point of this segment?</div>
+          <div class="q"><strong>Awareness:</strong> what distracted you? Where did your attention drift?</div>
+          <p>Over time this outside prompt becomes the learner's own habit of self-monitoring.</p>
+          <p class="src">Goh (2008)</p>
+        </div>
+        <div class="card">
+          <span class="tag method">Affect</span>
+          <h4>Low-stakes assessment</h4>
+          <p><strong>Formative first.</strong> Never grade the first listening. Call it diagnostic, so learners spend their attention on understanding rather than on managing nerves.</p>
+          <p><strong>Check together.</strong> Use think-pair-share: learners compare what they heard with a partner before anyone reports to the class. This spreads the risk and shows that different interpretations are normal.</p>
+          <p class="src">MacIntyre &amp; Gardner (1994)</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="band alt" id="g-finder">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Material finder</h2>
+      <p class="lede">Set your class's level, what you want them to listen for, and how authentic the audio should be.</p>
+    </div>
+    <div class="finder">
+      <div class="card">
+        <div class="ctrl">
+          <div class="row"><label for="prof">Proficiency level</label><output id="profOut">B1</output></div>
+          <input type="range" id="prof" min="0" max="5" value="2" step="1">
+          <div class="ticks"><span>A1</span><span>A2</span><span>B1</span><span>B2</span><span>C1</span><span>C2</span></div>
+        </div>
+        <div class="ctrl">
+          <div class="row"><label for="focus">Focus</label><output id="focusOut">Main ideas</output></div>
+          <input type="range" id="focus" min="0" max="3" value="1" step="1">
+          <div class="ticks"><span>Gist</span><span>Main ideas</span><span>Details</span><span>Decoding</span></div>
+        </div>
+        <div class="ctrl" style="margin-bottom:0">
+          <div class="row"><label for="mat">Material type</label><output id="matOut">Semi-scripted</output></div>
+          <input type="range" id="mat" min="0" max="3" value="1" step="1">
+          <div class="ticks"><span>Scripted</span><span>Semi-scripted</span><span>Natural</span><span>Authentic</span></div>
+        </div>
+      </div>
+      <div class="result" aria-live="polite">
+        <div class="k" id="recKey">Recommended for B1, main ideas, semi-scripted</div>
+        <p id="rec">Graded podcasts with clear delivery and controlled vocabulary, such as ESL Pod or BBC 6 Minute English.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="band" id="g-archive">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Archive</h2>
+      <p class="lede">Full articles behind each section, drawn from the foundational texts of David Nunan, Jack C. Richards and Michael Rost.</p>
+    </div>
+    <div class="chips" role="group" aria-label="Filter articles">
+      <button class="chip" data-f="all" aria-pressed="true">All articles</button>
+      <button class="chip" data-f="theory" aria-pressed="false">Cognitive theory</button>
+      <button class="chip" data-f="method" aria-pressed="false">Methodology</button>
+      <button class="chip" data-f="fix" aria-pressed="false">Troubleshooting</button>
+      <button class="chip" data-f="assess" aria-pressed="false">Assessment</button>
+    </div>
+    <div class="arts">
+      <button class="art" data-cat="theory" data-open="m1"><span class="tag">Cognitive science</span><h3>Bottom-up vs. top-down processing</h3><p>The two-way nature of listening, the garden path effect, and the role of schema theory.</p><span class="src">Nunan (2002); Rost (2011)</span></button>
+      <button class="art" data-cat="fix" data-open="m2"><span class="tag fix">Material design</span><h3>The sanitization trap</h3><p>Why "perfect" textbook audio fails learners, and Nunan's case for simplifying the task, not the text.</p><span class="src">Nunan (1989); Gilmore (2007)</span></button>
+      <button class="art" data-cat="theory" data-open="m3"><span class="tag">Taxonomy</span><h3>Interactional vs. transactional listening</h3><p>Richards' distinction between message-oriented and person-oriented speech, and what it means for assessment.</p><span class="src">Richards (2008)</span></button>
+      <button class="art" data-cat="method" data-open="m4"><span class="tag method">Framework</span><h3>The task-based listening cycle</h3><p>Beyond play, check, repeat: a structured pre-task, task and post-task method.</p><span class="src">Nunan (2004)</span></button>
+      <button class="art" data-cat="assess" data-open="m5"><span class="tag assess">Assessment</span><h3>Metacognition and the MALQ</h3><p>Why thinking about thinking predicts L2 listening success, and how to measure it.</p><span class="src">Goh (2008); Vandergrift et al. (2006)</span></button>
+      <button class="art" data-cat="fix" data-open="m6"><span class="tag fix">Phonology</span><h3>The schwa and reduction</h3><p>Decoding stress-timed English: why students cannot hear function words, and how to teach the "invisible" sounds.</p><span class="src">Rost (2011)</span></button>
+    </div>
+  </div>
+</section>
+<section class="band alt" id="g-references">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>References</h2>
+      <p class="lede">Every source cited on this site, in APA style. Copy one, or the whole list.</p>
+      <div><button class="btn solid" id="copyAll">Copy all references</button></div>
+    </div>
+    <ul class="refs" id="refs"></ul>
+  </div>
+</section>
+
+</section>
+
+
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <p><strong>The Listening Lab</strong><span data-i18n="footer.tagline">, listening practice for preparation classes.</span></p>
+  </div>
+</footer>
+
+<!-- ARTICLES -->
+<dialog id="m1" aria-labelledby="m1t">
+  <div class="dhead"><span class="tag">Cognitive framework</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m1t">Bottom-up vs. top-down processing</h2>
+    <div class="abstract"><strong>Abstract.</strong> Listening is not the passive reception of sound; it is the active construction of meaning. This article explains the two-way model of processing, why learners fail when they rely only on decoding (bottom-up), and how teachers can activate background knowledge (top-down) to compensate.</div>
+    <h3>The "bucket" theory vs. the constructivist view</h3>
+    <p>Listening was long treated as a passive skill: the "bucket theory", in which words are poured into the ear. Nunan (2002) and Rost (2011) reject this. They describe listening as an active process in which the brain combines two streams of information.</p>
+    <h3>1. Bottom-up processing (data-driven)</h3>
+    <p>This is the processing of the incoming acoustic signal. The listener builds meaning from the smallest unit upward:</p>
+    <ul class="tight">
+      <li><strong>Phonemic level:</strong> identifying distinct sounds (/p/ vs. /b/).</li>
+      <li><strong>Lexical level:</strong> identifying word boundaries and accessing the mental dictionary.</li>
+      <li><strong>Syntactic level:</strong> parsing the grammar. Who is the subject? Who is the object?</li>
+    </ul>
+    <p><strong>The failure mode.</strong> Rost describes the garden path effect. A learner who relies entirely on bottom-up processing works linearly. If they mishear the third word, their whole mental model collapses and they cannot recover: they have been led down the garden path of a wrong interpretation.</p>
+    <h3>2. Top-down processing (concept-driven)</h3>
+    <p>This is the use of schema, or background knowledge, to interpret the signal. The listener predicts what they are about to hear.</p>
+    <ul class="tight">
+      <li><strong>Content schema:</strong> knowledge of the topic. "I am at a bank, so I expect words like money, deposit, account."</li>
+      <li><strong>Formal schema:</strong> knowledge of the discourse structure. "This is a fairy tale, so it will start with Once upon a time."</li>
+    </ul>
+    <h3>The pedagogical imperative</h3>
+    <p>Nunan argues that lower-level learners lack the automaticity to process bottom-up efficiently: decoding sounds uses up their processing capacity. The teacher therefore needs to activate top-down processing before the listening task begins.</p>
+    <div class="idea">Comprehension does not wait for every word to be heard. Listeners form a working idea of the meaning and use it to make sense of the sounds that follow.<span>Key idea, after Rost (2011)</span></div>
+    <p class="src">Primary references: Nunan (2002); Rost (2011).</p>
+  </div>
+</dialog>
+
+<dialog id="m2" aria-labelledby="m2t">
+  <div class="dhead"><span class="tag fix">Material design</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m2t">The sanitization trap: authenticity</h2>
+    <div class="abstract"><strong>Abstract.</strong> A critique of "textbook English". Nunan argues that using only studio-recorded, slow audio creates a sanitized learning environment that fails to prepare students for the messy reality of authentic communication.</div>
+    <h3>The reality gap</h3>
+    <p>Standard ELT textbooks use what Nunan calls contrived texts: scripted, recorded by actors in soundproof booths, and stripped of natural discourse markers. This seems helpful for beginners, but it creates a false sense of security.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Feature</th><th>Sanitized (textbook)</th><th>Authentic (real world)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Disfluency</strong></td><td>None. Perfect fluency.</td><td>Hesitations, false starts, "umm" and "err".</td></tr>
+        <tr><td><strong>Overlap</strong></td><td>Turn-taking is perfect.</td><td>Speakers interrupt and talk over each other.</td></tr>
+        <tr><td><strong>Noise</strong></td><td>No background noise.</td><td>Traffic, wind, other conversations.</td></tr>
+        <tr><td><strong>Redundancy</strong></td><td>Low. Every word matters.</td><td>High. Speakers repeat themselves often.</td></tr>
+      </tbody>
+    </table></div>
+    <h3>The pedagogy of difficulty</h3>
+    <p>Teachers often avoid authentic materials because they fear they are too hard. Nunan answers with a key principle: <strong>simplify the task, not the text.</strong></p>
+    <p>With a fast, complex authentic recording such as a BBC weather report, do not slow it down. Make the task easier instead:</p>
+    <ul class="tight">
+      <li><strong>Hard task:</strong> "Transcribe the weather report."</li>
+      <li><strong>Easy task:</strong> "Is it going to rain? Yes or no."</li>
+    </ul>
+    <p>Keeping the text authentic lets students get used to the rhythm and noise of real English, even when they understand only a small part of the words.</p>
+    <p class="src">Primary references: Nunan (1989); Gilmore (2007).</p>
+  </div>
+</dialog>
+
+<dialog id="m3" aria-labelledby="m3t">
+  <div class="dhead"><span class="tag">Richards' taxonomy</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m3t">Interactional vs. transactional listening</h2>
+    <div class="abstract"><strong>Abstract.</strong> Jack C. Richards challenges the view of listening as a single skill. He separates message-oriented (transactional) from person-oriented (interactional) speech, and argues that most classrooms neglect the second.</div>
+    <h3>Two functions of listening</h3>
+    <p>Richards (2008) observes that we listen for different reasons. The strategies used to buy a train ticket are fundamentally different from those used to chat with a friend.</p>
+    <h3>1. Transactional listening: the business mode</h3>
+    <p><strong>Primary goal:</strong> to get something done or to transfer information.</p>
+    <ul class="tight">
+      <li><strong>Examples:</strong> listening to a lecture, following directions, ordering food.</li>
+      <li><strong>Focus:</strong> accuracy and detail.</li>
+      <li><strong>Key strategy:</strong> extracting specific data points.</li>
+      <li><strong>Classroom bias:</strong> most textbook listening exercises are transactional ("What time does the train leave?").</li>
+    </ul>
+    <h3>2. Interactional listening: the social mode</h3>
+    <p><strong>Primary goal:</strong> to build and maintain social relationships.</p>
+    <ul class="tight">
+      <li><strong>Examples:</strong> greetings, small talk, complaining about the weather.</li>
+      <li><strong>Focus:</strong> empathy, rapport and saving face.</li>
+      <li><strong>Key strategy:</strong> back-channelling ("Uh-huh", "Really?", "No way!").</li>
+      <li><strong>Feature:</strong> often vague ("It was sort of… you know…").</li>
+    </ul>
+    <div class="idea">In interactional talk the purpose is social. The listener's job is to show understanding and interest, so a fitting response matters more than precise comprehension.<span>Key idea, after Richards (2008)</span></div>
+    <h3>Assessment implications</h3>
+    <p>Richards warns against applying transactional standards to interactional tasks. Correcting a student's grammar during small talk interrupts the social flow and makes the task fail. Assess interactional listening on the <strong>appropriateness of the response</strong>, not on linguistic accuracy.</p>
+    <p class="src">Primary references: Richards (2008); Brown &amp; Yule (1983).</p>
+  </div>
+</dialog>
+
+<dialog id="m4" aria-labelledby="m4t">
+  <div class="dhead"><span class="tag method">Methodology</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m4t">The task-based listening cycle</h2>
+    <div class="abstract"><strong>Abstract.</strong> Moving away from "press play, answer questions". Nunan sets out a three-stage framework that manages the learner's cognitive load: pre-task, task and post-task.</div>
+    <h3>Stage 1: pre-task (schema activation)</h3>
+    <p>The most critical and most neglected stage. Its job is to build the scaffolding before the listening begins.</p>
+    <ul class="tight">
+      <li>Look at pictures related to the topic.</li>
+      <li>Brainstorm vocabulary.</li>
+      <li>Predict what the speakers might say.</li>
+      <li><strong>Theory:</strong> this activates top-down processing and primes learners to hear specific words.</li>
+    </ul>
+    <h3>Stage 2: the task (communicative purpose)</h3>
+    <p>The student listens with a purpose. The focus here is on <strong>meaning</strong>, not form.</p>
+    <ul class="tight">
+      <li><strong>Information transfer:</strong> listen and draw a route on a map.</li>
+      <li><strong>Information gap:</strong> student A listens and tells student B, who has not heard it.</li>
+      <li><strong>Validation:</strong> the teacher checks whether the task succeeded. Did you find the treasure on the map?</li>
+    </ul>
+    <h3>Stage 3: post-task (language focus)</h3>
+    <p>Only after the meaning has been extracted does the class look at grammar and vocabulary. This is where acquisition happens.</p>
+    <ul class="tight">
+      <li>Read the transcript while listening.</li>
+      <li>Mine the text for useful phrases: "Look at how he disagreed politely here."</li>
+      <li>Drills and shadowing.</li>
+    </ul>
+    <p class="src">Primary references: Nunan (2004); Willis (1996).</p>
+  </div>
+</dialog>
+
+<dialog id="m5" aria-labelledby="m5t">
+  <div class="dhead"><span class="tag assess">Assessment strategy</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m5t">Metacognition and the MALQ</h2>
+    <div class="abstract"><strong>Abstract.</strong> Research suggests that what separates skilled from less skilled listeners is not mainly vocabulary size but metacognitive awareness. This article looks at how to teach students to plan, monitor and evaluate their own listening, and how to measure it.</div>
+    <h3>What is metacognition?</h3>
+    <p>Put simply, it is thinking about thinking. In listening, it is the learner's ability to direct their own cognitive processes.</p>
+    <h3>The questions a skilled listener asks</h3>
+    <ul class="tight">
+      <li><strong>Planning:</strong> "What is my goal? What do I already know about this topic? What words should I listen for?"</li>
+      <li><strong>Monitoring:</strong> "Does this make sense? Am I lost? If I am, how do I get back on track?"</li>
+      <li><strong>Evaluating:</strong> "Why did I misunderstand that part? Was it speed? Was it a new word?"</li>
+    </ul>
+    <h3>The MALQ</h3>
+    <p>The Metacognitive Awareness Listening Questionnaire (Vandergrift et al., 2006) is a validated instrument for diagnosing listening strategies. It measures five factors:</p>
+    <ul class="tight">
+      <li><strong>Problem solving:</strong> "When I guess the meaning of a word, I check that it makes sense in context."</li>
+      <li><strong>Planning and evaluation:</strong> "I have a plan for how I am going to listen."</li>
+      <li><strong>Mental translation:</strong> "I translate key words in my head." Heavy reliance on this marks a weaker listener.</li>
+      <li><strong>Person knowledge:</strong> "I find listening in English difficult." This captures confidence and anxiety.</li>
+      <li><strong>Directed attention:</strong> "I try to get back on track when I lose focus."</li>
+    </ul>
+    <h3>Classroom application: the listening log</h3>
+    <p>Alongside comprehension quizzes, ask students to keep a listening log and assess that too. A useful entry looks like this: <em>"I stopped understanding at 2:00 because the speaker started mumbling. Next time I will listen for the stressed words."</em></p>
+    <p class="src">Primary references: Vandergrift et al. (2006); Goh (2008).</p>
+  </div>
+</dialog>
+
+<dialog id="m6" aria-labelledby="m6t">
+  <div class="dhead"><span class="tag fix">Phonology</span><button class="x" aria-label="Close">&times;</button></div>
+  <div class="dbody">
+    <h2 id="m6t">The schwa /ə/ and phonological reduction</h2>
+    <div class="abstract"><strong>Abstract.</strong> For many learners the greatest barrier to bottom-up processing is the stress-timed rhythm of English. This article explains the schwa, weak forms, and why students so often say the speaker is "eating the words".</div>
+    <h3>Stress-timed vs. syllable-timed rhythm</h3>
+    <p>Languages such as Turkish, Spanish and French are usually described as <strong>syllable-timed</strong>: each syllable gets roughly equal time (da-da-da-da).</p>
+    <p>English is described as <strong>stress-timed</strong>: it tends to keep a regular beat between stressed syllables. To keep that rhythm, the unstressed syllables in between are squeezed, shortened or dropped (DA… da-da… DA).</p>
+    <h3>The invisible vowel</h3>
+    <p>The schwa is the most common sound in English, yet no letter of its own spells it. It is the sound of an unstressed vowel, like the "a" in "about" or the "er" in "teacher".</p>
+    <h3>Weak forms</h3>
+    <p>Because of stress timing, function words (prepositions, auxiliaries, articles) are usually reduced to their weak forms.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Word</th><th>Strong form (what students expect)</th><th>Weak form (what they hear)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>and</strong></td><td class="ipa">/ænd/</td><td><span class="ipa">/ən/</span> "fish 'n' chips"</td></tr>
+        <tr><td><strong>for</strong></td><td class="ipa">/fɔː/</td><td><span class="ipa">/fə/</span> "wait fə me"</td></tr>
+        <tr><td><strong>to</strong></td><td class="ipa">/tuː/</td><td><span class="ipa">/tə/</span> "go tə bed"</td></tr>
+        <tr><td><strong>can</strong></td><td class="ipa">/kæn/</td><td><span class="ipa">/kən/</span> "I kən do it"</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Teaching implication</h3>
+    <p>Rost suggests that teaching words one by one is not enough; teachers must teach <strong>connected speech</strong>. A student listening for <span class="ipa">/tuː/</span> will rarely hear it in natural speech. They need to be trained to recognise <span class="ipa">/tə/</span>.</p>
+    <p class="src">Primary references: Rost (2011); Cauldwell (2013).</p>
+  </div>
+</dialog>
+
+
+
+
+
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
